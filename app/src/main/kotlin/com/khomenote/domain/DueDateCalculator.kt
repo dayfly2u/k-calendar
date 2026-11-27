@@ -26,7 +26,13 @@ object DueDateCalculator {
         yearlyDueMonth: Int? = null,
         yearlyDueDay: Int? = null,
         yearlyDueIsLunar: Boolean = false,
+        resumedAt: LocalDate? = null,
     ): LocalDate {
+        // "잠시 멈춤"을 푼 뒤로 완료 기록이 없으면, 멈추기 전 일정을 잇지 않고 다시 켠 날 새로 만든 것처럼 계산한다
+        // (간격 주기는 그날 + 간격, 매달/매년은 그날 이후 첫 지정일).
+        if (resumedAt != null && (latestRecordDate == null || latestRecordDate.isBefore(resumedAt))) {
+            return nextDueDate(resumedAt, cycleDays, null, monthlyDueDay, yearlyDueMonth, yearlyDueDay, yearlyDueIsLunar)
+        }
         val hasRecord = latestRecordDate != null
         val base = latestRecordDate ?: itemCreatedAt
         return when {

@@ -309,6 +309,7 @@ fun ItemDetailScreen(
             yearlyDueMonth = item.yearlyDueMonth,
             yearlyDueDay = item.yearlyDueDay,
             yearlyDueIsLunar = item.isYearlyLunar == true,
+            resumedAt = item.resumedAt,
         )
         val daysUntilDue = DueDateCalculator.daysUntilDue(nextDueDate, LocalDate.now())
         val records = uiState.records
@@ -385,7 +386,9 @@ private fun HeroCard(status: ConsumableItemWithStatus, nextDueDate: LocalDate, d
     val accent = progressBarColor(band)
     val ddayColor = if (band == DueBand.OVERDUE) OrangeUrgent else dStyle.textColor
     val totalDays = cycleLengthDays(item)
-    val fraction = progressFraction(daysUntilDue, totalDays)
+    // 잠시 멈춘 작업은 링을 비우고 가운데에 "멈춤", 다음 예정일 대신 멈춘 날을 보여준다.
+    val paused = item.pausedSince
+    val fraction = if (paused != null) 0f else progressFraction(daysUntilDue, totalDays)
     // 매달/매년 고정 모드는 한 주기 길이를 평균값으로 근사하므로 "N일 / M일" 글자는 간격 주기에서만 보여준다.
     val showElapsed = item.monthlyDueDay == null && item.yearlyDueMonth == null
     val elapsedDays = (totalDays - daysUntilDue).coerceIn(0, totalDays.toLong())
@@ -419,14 +422,14 @@ private fun HeroCard(status: ConsumableItemWithStatus, nextDueDate: LocalDate, d
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    dStyle.text,
+                    if (paused != null) "멈춤" else dStyle.text,
                     fontFamily = NumberFontFamily,
-                    fontSize = 32.sp,
+                    fontSize = if (paused != null) 26.sp else 32.sp,
                     lineHeight = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    color = ddayColor,
+                    color = if (paused != null) TextSecondary else ddayColor,
                 )
-                if (showElapsed) {
+                if (showElapsed && paused == null) {
                     Text("${elapsedDays}일 / ${totalDays}일", fontSize = 11.sp, color = TextSecondary, modifier = Modifier.padding(top = 4.dp))
                 }
             }
@@ -434,14 +437,14 @@ private fun HeroCard(status: ConsumableItemWithStatus, nextDueDate: LocalDate, d
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(item.name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Row {
-                Text("다음 예정일 ", fontSize = 13.sp, color = Color(0xFF3A3F46))
-                Text(nextDueDate.format(DUE_DATE_FORMAT), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3A3F46))
+                Text(if (paused != null) "멈춘 날 " else "다음 예정일 ", fontSize = 13.sp, color = Color(0xFF3A3F46))
+                Text((paused ?: nextDueDate).format(DUE_DATE_FORMAT), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3A3F46))
             }
             Text(formatCycleLabel(item), fontSize = 13.sp, color = TextSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Notifications, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(13.dp))
                 val milestones = ReminderTargetSelector.reminderMilestones(item.reminderLeadDays)
-                val reminderText = if (item.reminderLeadDays <= 0) "당일 알림" else milestones.joinToString("·") + "일 전 알림"
+                val reminderText = if (paused != null) "멈춘 동안은 알림 없음" else if (item.reminderLeadDays <= 0) "당일 알림" else milestones.joinToString("·") + "일 전 알림"
                 Text(reminderText, fontSize = 12.sp, color = TextSecondary)
             }
             if (!item.memo.isNullOrBlank()) {

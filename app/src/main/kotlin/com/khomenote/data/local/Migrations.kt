@@ -95,3 +95,14 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         db.execSQL("ALTER TABLE `repair_records` ADD COLUMN `photoUri` TEXT")
     }
 }
+
+/**
+ * consumable_items에 pausedSince/resumedAt 컬럼을 추가하는 순수 추가형(additive) 마이그레이션.
+ * 주기성작업 "잠시 멈춤" 기능용 — 기존 행은 둘 다 null(멈춘 적 없음)로 그대로 보존되어 지금처럼 동작한다.
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `consumable_items` ADD COLUMN `pausedSince` INTEGER")
+        db.execSQL("ALTER TABLE `consumable_items` ADD COLUMN `resumedAt` INTEGER")
+    }
+}

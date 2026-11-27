@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,6 +60,7 @@ import com.khomenote.ui.common.acceptMemoEdit
 import com.khomenote.ui.common.formatReminderTime
 import com.khomenote.ui.home.dDayStyle
 import com.khomenote.ui.theme.CardBorder
+import com.khomenote.ui.theme.ChipBorderUnselected
 import com.khomenote.ui.theme.ChipBorderUnselected
 import com.khomenote.ui.theme.NumberFontFamily
 import com.khomenote.ui.theme.SurfaceWhite
@@ -113,6 +116,10 @@ class ItemFormViewModel(
     var memo by mutableStateOf("")
         private set
 
+    /** "잠시 멈춤" 스위치 — 수정 화면에서만 보인다. */
+    var paused by mutableStateOf(false)
+        private set
+
     /** "🎂 우리 가족"처럼 이 작업이 속한 대상 표시용(읽어오는 동안은 null). */
     var assetLabel by mutableStateOf<String?>(null)
         private set
@@ -125,6 +132,12 @@ class ItemFormViewModel(
     private var loadedCreatedAt: LocalDate = LocalDate.now()
     private var loadedSortOrder: Int? = null
     private var loadedLatestRecordDate: LocalDate? = null
+    private var loadedPausedSince: LocalDate? = null
+    private var loadedResumedAt: LocalDate? = null
+
+    /** 이번 저장으로 멈춤을 풀면 오늘이 다시 켠 날이 된다 — 미리보기도 그 기준으로 계산한다. */
+    private val effectiveResumedAt: LocalDate?
+        get() = if (loadedPausedSince != null && !paused) LocalDate.now() else loadedResumedAt
 
     val cycleDays: Int
         get() = (cycleValueText.toIntOrNull() ?: 0) * cycleUnit.days
@@ -147,10 +160,10 @@ class ItemFormViewModel(
             when (cycleMode) {
                 CycleMode.INTERVAL ->
                     cycleDays.takeIf { it > 0 }
-                        ?.let { DueDateCalculator.nextDueDate(loadedCreatedAt, it, loadedLatestRecordDate) }
+                        ?.let { DueDateCalculator.nextDueDate(loadedCreatedAt, it, loadedLatestRecordDate, resumedAt = effectiveResumedAt) }
                 CycleMode.MONTHLY ->
                     monthlyDueDay?.let {
-                        DueDateCalculator.nextDueDate(loadedCreatedAt, 30, loadedLatestRecordDate, monthlyDueDay = it)
+                        DueDateCalculator.nextDueDate(loadedCreatedAt, 30, loadedLatestRecordDate, monthlyDueDay = it, resumedAt = effectiveResumedAt)
                     }
                 CycleMode.YEARLY -> {
                     val month = yearlyMonth
@@ -159,6 +172,7 @@ class ItemFormViewModel(
                         DueDateCalculator.nextDueDate(
                             loadedCreatedAt, 30, loadedLatestRecordDate,
                             yearlyDueMonth = month, yearlyDueDay = day, yearlyDueIsLunar = yearlyIsLunar,
+                            resumedAt = effectiveResumedAt,
                         )
                     } else {
                         null
@@ -177,6 +191,9 @@ class ItemFormViewModel(
                 loadedCreatedAt = item.createdAt
                 loadedSortOrder = item.sortOrder
                 loadedLatestRecordDate = status.latestRecordDate
+                loadedPausedSince = item.pausedSince
+                loadedResumedAt = item.resumedAt
+                paused = item.pausedSince != null
                 loadedAssetId = item.assetId
                 name = item.name
                 if (item.monthlyDueDay != null) {
@@ -215,6 +232,7 @@ class ItemFormViewModel(
     fun onYearlyMonthChange(value: String) { yearlyMonthText = value.filter(Char::isDigit) }
     fun onYearlyDayChange(value: String) { yearlyDayText = value.filter(Char::isDigit) }
     fun onYearlyIsLunarChange(value: Boolean) { yearlyIsLunar = value }
+    fun onPausedChange(value: Boolean) { paused = value }
     fun onMemoChange(value: String) { memo = acceptMemoEdit(memo, value) }
 
     fun stepReminderLeadDays(delta: Int) {
@@ -265,6 +283,9 @@ class ItemFormViewModel(
                     memo = memo.takeIf { it.isNotBlank() },
                     createdAt = loadedCreatedAt,
                     sortOrder = sortOrder,
+                    // 멈춘 날은 처음 멈출 때만 정하고, 풀 때는 오늘을 다시 켠 날로 남긴다.
+                    pausedSince = if (paused) loadedPausedSince ?: LocalDate.now() else null,
+                    resumedAt = effectiveResumedAt,
                 )
             )
             onDone()
@@ -418,7 +439,33 @@ fun ItemFormScreen(
                 Hint(reminderExplanation(viewModel.reminderLeadDays, formatReminderTime(alertHour, alertMinute)))
             }
 
-            viewModel.previewNextDueDate?.let { next ->
+            if (!isNew) {
+                FormCard {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FieldLabel("잠시 멈춤", modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = viewModel.paused,
+                            onCheckedChange = viewModel::onPausedChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = TealPrimary,
+                                uncheckedThumbColor = Color.White,
+                                uncheckedTrackColor = ChipBorderUnselected,
+                                uncheckedBorderColor = ChipBorderUnselected,
+                            ),
+                        )
+                    }
+                    Hint(
+                        if (viewModel.paused) {
+                            "멈춘 동안은 홈·달력·알림에 나오지 않아요. 기록은 그대로 남아요. 다시 끄면 그날부터 새로 계산해요."
+                        } else {
+                            "한동안 챙기지 않아도 될 때 켜 두세요. 홈·달력·알림에서 잠시 빠져요."
+                        },
+                    )
+                }
+            }
+
+            if (!viewModel.paused) viewModel.previewNextDueDate?.let { next ->
                 val days = DueDateCalculator.daysUntilDue(next, LocalDate.now())
                 val dday = dDayStyle(days, viewModel.reminderLeadDays).text
                 Row(

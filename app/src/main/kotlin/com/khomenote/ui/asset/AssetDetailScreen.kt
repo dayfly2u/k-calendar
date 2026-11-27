@@ -515,11 +515,14 @@ private fun RecurringRow(
             yearlyDueMonth = item.yearlyDueMonth,
             yearlyDueDay = item.yearlyDueDay,
             yearlyDueIsLunar = item.isYearlyLunar == true,
+            resumedAt = item.resumedAt,
         )
         DueDateCalculator.daysUntilDue(nextDue, today)
     }
     val dStyle = dDayStyle(daysUntilDue, item.reminderLeadDays)
-    val fraction = progressFraction(daysUntilDue, cycleLengthDays(item))
+    // 잠시 멈춘 작업은 D-day 대신 회색 "멈춤" 배지, 진행 막대는 비워 둔다.
+    val paused = item.pausedSince != null
+    val fraction = if (paused) 0f else progressFraction(daysUntilDue, cycleLengthDays(item))
     val barColor = progressBarColor(dueBandFor(daysUntilDue, item.reminderLeadDays))
 
     Row(
@@ -539,6 +542,7 @@ private fun RecurringRow(
                     item.name,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
+                    color = if (paused) TextSecondary else Color.Unspecified,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -556,7 +560,11 @@ private fun RecurringRow(
                 Box(modifier = Modifier.fillMaxWidth(fraction).height(6.dp).background(barColor))
             }
         }
-        DDayBadge(dStyle.text, dStyle.background, dStyle.textColor)
+        if (paused) {
+            DDayBadge("멈춤", RowDivider, TextSecondary)
+        } else {
+            DDayBadge(dStyle.text, dStyle.background, dStyle.textColor)
+        }
         RowMoreMenu(onEdit = onEdit, onDelete = onDelete)
     }
 }

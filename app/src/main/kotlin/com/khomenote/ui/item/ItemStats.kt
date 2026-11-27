@@ -25,6 +25,7 @@ internal fun nextDueAfterRecord(item: ConsumableItemEntity, otherRecordDates: Li
         yearlyDueMonth = item.yearlyDueMonth,
         yearlyDueDay = item.yearlyDueDay,
         yearlyDueIsLunar = item.isYearlyLunar == true,
+        resumedAt = item.resumedAt,
     )
 
 /** 기록 날짜들 사이의 평균 간격(일). 연속한 기록 간격의 평균 = (마지막 − 처음) / (개수 − 1). 기록이 2개 미만이면 null. */

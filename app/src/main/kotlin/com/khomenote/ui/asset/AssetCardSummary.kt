@@ -27,7 +27,8 @@ internal fun summarizeAsset(
     val recurring = statuses.filter { it.item.assetId == assetId }
     val oneTime = records.filter { it.assetId == assetId }
 
-    val recurringCandidates = recurring.map { status ->
+    // 잠시 멈춘 작업은 개수에는 넣고 "가장 가까운 작업" 후보에서는 뺀다.
+    val recurringCandidates = recurring.filter { it.item.pausedSince == null }.map { status ->
         val item = status.item
         val nextDue = DueDateCalculator.nextDueDate(
             itemCreatedAt = item.createdAt,
@@ -37,6 +38,7 @@ internal fun summarizeAsset(
             yearlyDueMonth = item.yearlyDueMonth,
             yearlyDueDay = item.yearlyDueDay,
             yearlyDueIsLunar = item.isYearlyLunar == true,
+            resumedAt = item.resumedAt,
         )
         NearestTask(item.name, DueDateCalculator.daysUntilDue(nextDue, today), item.reminderLeadDays)
     }

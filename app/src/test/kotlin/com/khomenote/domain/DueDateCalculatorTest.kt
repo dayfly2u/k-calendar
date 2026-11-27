@@ -337,4 +337,38 @@ class DueDateCalculatorTest {
         )
         assertEquals(-5L, result)
     }
+
+    @Test
+    fun `interval item resumed after pause restarts cycle from resume day`() {
+        val result = DueDateCalculator.nextDueDate(
+            itemCreatedAt = LocalDate.of(2026, 1, 1),
+            cycleDays = 30,
+            latestRecordDate = LocalDate.of(2026, 3, 1),
+            resumedAt = LocalDate.of(2026, 11, 27),
+        )
+        assertEquals(LocalDate.of(2026, 12, 27), result)
+    }
+
+    @Test
+    fun `monthly item resumed after pause goes to first due day on or after resume day`() {
+        val result = DueDateCalculator.nextDueDate(
+            itemCreatedAt = LocalDate.of(2026, 1, 1),
+            cycleDays = 30,
+            latestRecordDate = LocalDate.of(2026, 5, 5),
+            monthlyDueDay = 5,
+            resumedAt = LocalDate.of(2026, 11, 27),
+        )
+        assertEquals(LocalDate.of(2026, 12, 5), result)
+    }
+
+    @Test
+    fun `record after resume takes precedence over resume day`() {
+        val result = DueDateCalculator.nextDueDate(
+            itemCreatedAt = LocalDate.of(2026, 1, 1),
+            cycleDays = 30,
+            latestRecordDate = LocalDate.of(2026, 12, 1),
+            resumedAt = LocalDate.of(2026, 11, 27),
+        )
+        assertEquals(LocalDate.of(2026, 12, 31), result)
+    }
 }

@@ -57,7 +57,8 @@ class ReminderWorker(
     private suspend fun checkConsumableItems(container: AppContainer, today: LocalDate) {
         val itemsWithStatus = container.consumableItemRepository.getAllWithStatus().first()
 
-        val candidates = itemsWithStatus.map { status ->
+        // 잠시 멈춘 주기성작업은 알림을 보내지 않는다.
+        val candidates = itemsWithStatus.filter { it.item.pausedSince == null }.map { status ->
             ReminderCandidate(
                 consumableItemId = status.item.id,
                 nextDueDate = DueDateCalculator.nextDueDate(
@@ -68,6 +69,7 @@ class ReminderWorker(
                     yearlyDueMonth = status.item.yearlyDueMonth,
                     yearlyDueDay = status.item.yearlyDueDay,
                     yearlyDueIsLunar = status.item.isYearlyLunar == true,
+                    resumedAt = status.item.resumedAt,
                 ),
                 reminderLeadDays = status.item.reminderLeadDays,
                 lastNotifiedForDate = status.item.lastNotifiedForDate,

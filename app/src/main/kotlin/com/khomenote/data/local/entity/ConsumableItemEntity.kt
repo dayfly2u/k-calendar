@@ -41,4 +41,9 @@ data class ConsumableItemEntity(
     val lastNotifiedForDate: LocalDate? = null,
     val lastNotifiedMilestoneDays: Int? = null,
     val sortOrder: Int = 0,
+    // "잠시 멈춤": 값이 있으면 그날부터 멈춘 상태 — 홈·달력·알림에서 빠지고 대상 상세에만 "멈춤"으로 남는다.
+    val pausedSince: LocalDate? = null,
+    // 마지막으로 멈춤을 푼 날. 그 뒤로 완료 기록이 없으면 다음 예정일을 이 날 새로 만든 것처럼 다시 계산한다
+    // (DueDateCalculator의 resumedAt).
+    val resumedAt: LocalDate? = null,
 )

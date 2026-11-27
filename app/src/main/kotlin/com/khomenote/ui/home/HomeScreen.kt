@@ -232,7 +232,8 @@ class HomeViewModel(
         repairRecordRepository.getPendingReminders(),
     ) { statuses, oneTimeTasks ->
         val today = LocalDate.now()
-        val recurring = statuses.map { status ->
+        // 잠시 멈춘 주기성작업은 홈 목록·달력·요약에서 뺀다(대상 상세에만 "멈춤"으로 남는다).
+        val recurring = statuses.filter { it.item.pausedSince == null }.map { status ->
             val nextDueDate = DueDateCalculator.nextDueDate(
                 itemCreatedAt = status.item.createdAt,
                 cycleDays = status.item.cycleDays,
@@ -241,6 +242,7 @@ class HomeViewModel(
                 yearlyDueMonth = status.item.yearlyDueMonth,
                 yearlyDueDay = status.item.yearlyDueDay,
                 yearlyDueIsLunar = status.item.isYearlyLunar == true,
+                resumedAt = status.item.resumedAt,
             )
             HomeRowUiModel.Recurring(
                 status = status,
