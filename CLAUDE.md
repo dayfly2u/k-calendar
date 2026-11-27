@@ -1,4 +1,4 @@
-# k-home-note 프로젝트 규칙
+# k-calendar 프로젝트 규칙
 
 (워크스페이스 공통 규칙은 `C:\github\CLAUDE.md` 참고. 이 파일은 이 프로젝트에만 해당하는 규칙.)
 

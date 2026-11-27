@@ -16,5 +16,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "k-home-note-android"
+rootProject.name = "k-calendar-android"
 include(":app")

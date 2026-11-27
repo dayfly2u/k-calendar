@@ -1,7 +1,7 @@
 name: 사용 설명서 GitHub Pages 배포
 
 # docs/user-guide 폴더만 사이트로 올린다 — docs/design, docs/superpowers 같은 내부 문서는 공개 사이트에 포함하지 않는다.
-# 사용 설명서 주소: https://dayfly2u.github.io/k-home-note/user-guide/
+# 사용 설명서 주소: https://dayfly2u.github.io/k-calendar/user-guide/
 on:
   push:
     branches: [master]
