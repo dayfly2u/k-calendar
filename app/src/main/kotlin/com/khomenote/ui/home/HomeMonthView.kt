@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.khomenote.ui.asset.cycleLengthDays
 import com.khomenote.ui.common.AppIcons
 import com.khomenote.ui.theme.CardBorder
 import com.khomenote.ui.theme.NumberFontFamily
@@ -51,12 +52,14 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 private val URGENT_DOT_COLOR = Color(0xFFE0702A)
+// 2개월 넘는 긴 주기(매년 등) 작업 — 사용자 요청으로 "청록 + 급한 것만 주황" 규칙에 더한 예외.
+private val LONG_CYCLE_DOT_COLOR = Color(0xFFD32F2F)
 private val HISTORY_RING_COLOR = Color(0xFF7FA8AB)
 private val PAST_DAY_COLOR = Color(0xFFA3AAAB)
 private val WEEKDAY_LABELS = listOf("일", "월", "화", "수", "목", "금", "토")
 
 /**
- * 홈의 월간 달력 보기(시안 MonthView.dc.html). 날짜 밑 **채운 점**은 그날이 다음 예정일인 작업 — 지남·알림 기간은 주황, 그 외 청록.
+ * 홈의 월간 달력 보기(시안 MonthView.dc.html). 날짜 밑 **채운 점**은 그날이 다음 예정일인 작업 — 지남·알림 기간은 주황, 그 외는 2개월 넘는 긴 주기(매년 등)면 빨강, 나머지 청록.
  * **속이 빈 작은 원**은 그날 남긴 지난 이력(주기성작업의 교체/구매 기록, 끝낸 일회성작업)이다.
  * 날짜를 누르면 아래에 그날 예정 작업이 홈 목록과 같은 행으로, 그 아래에 "한 일"(지난 이력)이 나온다.
  * 예정 데이터는 홈 목록과 같은 "다음 예정일"뿐이라 앞으로 달의 매달/매년 반복 날짜까지 미리 계산해 보여주지는 않는다.
@@ -132,6 +135,9 @@ internal fun HomeMonthView(
                             markers = dayMarkers(
                                 bands = rowsOfCell.map { dueBandFor(it.daysUntilDue, it.reminderLeadDays) },
                                 historyCount = date?.let { historyByDate[it]?.size } ?: 0,
+                                longCycles = rowsOfCell.map { row ->
+                                    row is HomeRowUiModel.Recurring && cycleLengthDays(row.status.item) > LONG_CYCLE_THRESHOLD_DAYS
+                                },
                             ),
                             hasOneTime = rowsOfCell.any { it is HomeRowUiModel.OneTime },
                             hasOneTimeDone = date?.let { d -> historyByDate[d].orEmpty().any { it.kind == HistoryKind.ONE_TIME } } ?: false,
@@ -296,6 +302,7 @@ private fun DayCell(
             markers.forEach { marker ->
                 when (marker) {
                     DayMarker.URGENT -> Box(modifier = Modifier.size(6.dp).background(URGENT_DOT_COLOR, CircleShape))
+                    DayMarker.LONG_CYCLE -> Box(modifier = Modifier.size(6.dp).background(LONG_CYCLE_DOT_COLOR, CircleShape))
                     DayMarker.UPCOMING -> Box(modifier = Modifier.size(6.dp).background(TealPrimary, CircleShape))
                     // 지난 이력 — 예정(채운 점)과 헷갈리지 않게 속이 빈 작은 원.
                     DayMarker.HISTORY -> Box(modifier = Modifier.size(6.dp).border(1.2.dp, HISTORY_RING_COLOR, CircleShape))

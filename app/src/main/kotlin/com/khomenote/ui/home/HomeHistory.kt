@@ -53,10 +53,31 @@ internal fun RepairRecordWithAsset.toHistoryRow() = HistoryRowUiModel(
     targetId = record.assetId,
 )
 
-/** 날짜 칸 밑 표시 — URGENT·UPCOMING은 채운 점(예정), HISTORY는 속이 빈 작은 원(지난 이력). */
-internal enum class DayMarker { URGENT, UPCOMING, HISTORY }
+/**
+ * 날짜 칸 밑 표시 — URGENT·LONG_CYCLE·UPCOMING은 채운 점(예정), HISTORY는 속이 빈 작은 원(지난 이력).
+ * 선언 순서가 곧 찍는 순서다(급한 것 → 긴 주기 → 그 외 → 이력).
+ */
+internal enum class DayMarker { URGENT, LONG_CYCLE, UPCOMING, HISTORY }
 
-/** 예정(급한 것 먼저) 다음에 이력 순으로 최대 3개까지만 찍는다. */
-internal fun dayMarkers(bands: List<DueBand>, historyCount: Int): List<DayMarker> =
-    (dotUrgencies(bands).map { if (it) DayMarker.URGENT else DayMarker.UPCOMING } + List(historyCount) { DayMarker.HISTORY })
-        .take(3)
+/** 2개월(60일)을 넘는 주기 — 매년 작업, "3개월마다"처럼 오래 걸러 돌아오는 중요한 일. 달력에서 빨간 점으로 찍는다. */
+internal const val LONG_CYCLE_THRESHOLD_DAYS = 60
+
+/**
+ * 예정 작업 하나의 점 — 지남·알림 기간이면 주황(URGENT), 아니면 긴 주기는 빨강(LONG_CYCLE), 그 외 청록(UPCOMING).
+ * [longCycles]는 [bands]와 같은 순서로 "긴 주기 작업인지"를 담는다(일회성작업은 false).
+ * 예정(급한 것 먼저) 다음에 이력 순으로 최대 3개까지만 찍는다.
+ */
+internal fun dayMarkers(
+    bands: List<DueBand>,
+    historyCount: Int,
+    longCycles: List<Boolean> = List(bands.size) { false },
+): List<DayMarker> {
+    val due = bands.mapIndexed { i, band ->
+        when {
+            band == DueBand.OVERDUE || band == DueBand.DUE_SOON -> DayMarker.URGENT
+            longCycles.getOrElse(i) { false } -> DayMarker.LONG_CYCLE
+            else -> DayMarker.UPCOMING
+        }
+    }.sortedBy { it.ordinal }
+    return (due + List(historyCount) { DayMarker.HISTORY }).take(3)
+}

@@ -76,4 +76,13 @@ class HomeHistoryTest {
         assertEquals(CalendarPosition(YearMonth.of(2026, 9), LocalDate.of(2026, 9, 1)), thisMonth.movedBy(-1, today))
         assertEquals(CalendarPosition(YearMonth.of(2027, 1), LocalDate.of(2027, 1, 1)), thisMonth.movedBy(3, today))
     }
+    @Test
+    fun `긴 주기 작업은 급하지 않으면 빨간 점이고 급한 점 다음 청록 점 앞에 찍는다`() {
+        val markers = dayMarkers(
+            bands = listOf(DueBand.LATER, DueBand.LATER, DueBand.DUE_SOON),
+            historyCount = 0,
+            longCycles = listOf(false, true, true),
+        )
+        assertEquals(listOf(DayMarker.URGENT, DayMarker.LONG_CYCLE, DayMarker.UPCOMING), markers)
+    }
 }
