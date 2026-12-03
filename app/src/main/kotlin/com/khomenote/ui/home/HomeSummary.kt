@@ -73,7 +73,10 @@ fun formatRecurringSubtitle(item: ConsumableItemEntity, latestRecordDate: LocalD
 
 /** "매달 25일" / "매년 11월 14일(음력)" / "6개월마다" — 주기 방식에 맞는 한국어 주기 표기(홈 둘째 줄, 대상 상세 공통). */
 fun formatCycleLabel(item: ConsumableItemEntity): String {
-    item.monthlyDueDay?.let { return "매달 ${it}일" }
+    item.monthlyDueDay?.let { day ->
+        val months = item.monthlyIntervalMonths
+        return if (months > 1) "${months}달마다 ${day}일" else "매달 ${day}일"
+    }
     item.yearlyDueMonth?.let { month ->
         val lunarSuffix = if (item.isYearlyLunar == true) "(음력)" else ""
         return "매년 ${month}월 ${item.yearlyDueDay}일$lunarSuffix"

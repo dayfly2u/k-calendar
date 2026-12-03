@@ -22,6 +22,7 @@ internal fun nextDueAfterRecord(item: ConsumableItemEntity, otherRecordDates: Li
         cycleDays = item.cycleDays,
         latestRecordDate = (otherRecordDates + recordDate).max(),
         monthlyDueDay = item.monthlyDueDay,
+        monthlyIntervalMonths = item.monthlyIntervalMonths,
         yearlyDueMonth = item.yearlyDueMonth,
         yearlyDueDay = item.yearlyDueDay,
         yearlyDueIsLunar = item.isYearlyLunar == true,

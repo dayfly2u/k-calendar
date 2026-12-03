@@ -306,6 +306,7 @@ fun ItemDetailScreen(
             cycleDays = item.cycleDays,
             latestRecordDate = status.latestRecordDate,
             monthlyDueDay = item.monthlyDueDay,
+            monthlyIntervalMonths = item.monthlyIntervalMonths,
             yearlyDueMonth = item.yearlyDueMonth,
             yearlyDueDay = item.yearlyDueDay,
             yearlyDueIsLunar = item.isYearlyLunar == true,

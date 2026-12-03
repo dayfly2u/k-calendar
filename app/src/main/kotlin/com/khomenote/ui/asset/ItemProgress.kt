@@ -20,7 +20,7 @@ internal fun progressBarColor(band: DueBand): Color = when (band) {
  * 매달/매년 고정 모드는 직전 예정일을 따로 저장하지 않으므로 평균 길이(30일/365일)로 근사한다.
  */
 internal fun cycleLengthDays(item: ConsumableItemEntity): Int = when {
-    item.monthlyDueDay != null -> 30
+    item.monthlyDueDay != null -> 30 * item.monthlyIntervalMonths.coerceAtLeast(1)
     item.yearlyDueMonth != null -> 365
     else -> item.cycleDays.coerceAtLeast(1)
 }

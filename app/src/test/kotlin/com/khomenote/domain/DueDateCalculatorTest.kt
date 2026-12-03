@@ -371,4 +371,33 @@ class DueDateCalculatorTest {
         )
         assertEquals(LocalDate.of(2026, 12, 31), result)
     }
+
+    @Test
+    fun `every two months on a fixed day starts at first due day then skips two months after a record`() {
+        val first = DueDateCalculator.nextDueDate(
+            itemCreatedAt = LocalDate.of(2026, 12, 3), cycleDays = 30, latestRecordDate = null,
+            monthlyDueDay = 15, monthlyIntervalMonths = 2,
+        )
+        assertEquals(LocalDate.of(2026, 12, 15), first)
+        val afterLateRecord = DueDateCalculator.nextDueDate(
+            itemCreatedAt = LocalDate.of(2026, 12, 3), cycleDays = 30, latestRecordDate = LocalDate.of(2026, 12, 18),
+            monthlyDueDay = 15, monthlyIntervalMonths = 2,
+        )
+        assertEquals(LocalDate.of(2027, 2, 15), afterLateRecord)
+    }
+
+    @Test
+    fun `every two months keeps the fixed day after a clamped short month`() {
+        // 12/31 처리 -> 2월 31일은 없어 2/28 -> 그다음은 4/30이어야 한다(28일로 굳지 않음).
+        val feb = DueDateCalculator.nextDueDate(
+            itemCreatedAt = LocalDate.of(2026, 1, 1), cycleDays = 30, latestRecordDate = LocalDate.of(2026, 12, 31),
+            monthlyDueDay = 31, monthlyIntervalMonths = 2,
+        )
+        assertEquals(LocalDate.of(2027, 2, 28), feb)
+        val apr = DueDateCalculator.nextDueDate(
+            itemCreatedAt = LocalDate.of(2026, 1, 1), cycleDays = 30, latestRecordDate = feb,
+            monthlyDueDay = 31, monthlyIntervalMonths = 2,
+        )
+        assertEquals(LocalDate.of(2027, 4, 30), apr)
+    }
 }

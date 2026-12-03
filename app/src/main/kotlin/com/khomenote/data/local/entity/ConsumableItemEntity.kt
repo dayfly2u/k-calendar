@@ -1,5 +1,6 @@
 package com.khomenote.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -25,6 +26,9 @@ data class ConsumableItemEntity(
     val cycleDays: Int,
     // null이면 cycleDays 기반 주기(간격), 값이 있으면 "매달 이 날짜" 고정 주기 — 두 방식은 배타적이다.
     val monthlyDueDay: Int? = null,
+    // monthlyDueDay와 함께 쓰는 "N달마다"(1 = 매달). 매달 모드가 아니면 쓰이지 않는다.
+    @ColumnInfo(defaultValue = "1")
+    val monthlyIntervalMonths: Int = 1,
     // 생일/기념일처럼 "매년 이 날짜" 고정 주기. monthlyDueDay와 마찬가지로 cycleDays와는 배타적이며,
     // 둘 다 값이 있을 땐 monthlyDueDay가 우선한다(DueDateCalculator 참고). 항상 둘 다 null이거나 둘 다 값이 있다.
     val yearlyDueMonth: Int? = null,

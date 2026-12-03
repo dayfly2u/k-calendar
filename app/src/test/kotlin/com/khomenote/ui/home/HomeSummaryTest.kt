@@ -124,6 +124,12 @@ class HomeSubtitleTest {
     }
 
     @Test
+    fun `formatRecurringSubtitle shows N-month interval for monthly fixed day`() {
+        val item = ConsumableItemEntity(assetId = 1, name = "정화조", cycleDays = 30, monthlyDueDay = 15, monthlyIntervalMonths = 2)
+        assertEquals("2달마다 15일", formatRecurringSubtitle(item, latestRecordDate = null))
+    }
+
+    @Test
     fun `formatRecurringSubtitle for yearly fixed day includes lunar suffix when set`() {
         val item = ConsumableItemEntity(
             assetId = 1, name = "생일", cycleDays = 30,

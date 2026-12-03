@@ -32,9 +32,12 @@ internal fun reminderExplanation(leadDays: Int, timeLabel: String): String {
 }
 
 /** 다음 날짜 미리보기 카드의 보조 설명 한 줄. */
-internal fun nextDateNote(mode: CycleMode, isLunar: Boolean, month: Int?, day: Int?, monthlyDay: Int?): String = when (mode) {
+internal fun nextDateNote(mode: CycleMode, isLunar: Boolean, month: Int?, day: Int?, monthlyDay: Int?, monthlyInterval: Int = 1): String = when (mode) {
     CycleMode.YEARLY ->
         if (isLunar) "음력 ${month}월 ${day}일을 매년 양력으로 바꿔서 알려드려요" else "매년 ${month}월 ${day}일에 돌아와요"
-    CycleMode.MONTHLY -> "매달 ${monthlyDay}일에 돌아와요. 말일이 없는 달은 그 달의 마지막 날이에요"
+    CycleMode.MONTHLY -> {
+        val every = if (monthlyInterval > 1) "${monthlyInterval}달마다" else "매달"
+        "$every ${monthlyDay}일에 돌아와요. 말일이 없는 달은 그 달의 마지막 날이에요"
+    }
     CycleMode.INTERVAL -> "이력을 기록하면 그 날부터 다시 세요"
 }

@@ -239,6 +239,7 @@ class HomeViewModel(
                 cycleDays = status.item.cycleDays,
                 latestRecordDate = status.latestRecordDate,
                 monthlyDueDay = status.item.monthlyDueDay,
+                monthlyIntervalMonths = status.item.monthlyIntervalMonths,
                 yearlyDueMonth = status.item.yearlyDueMonth,
                 yearlyDueDay = status.item.yearlyDueDay,
                 yearlyDueIsLunar = status.item.isYearlyLunar == true,

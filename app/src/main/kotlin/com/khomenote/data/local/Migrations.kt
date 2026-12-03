@@ -106,3 +106,10 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
         db.execSQL("ALTER TABLE `consumable_items` ADD COLUMN `resumedAt` INTEGER")
     }
 }
+
+/** "N달마다 ○일" 지원 — monthlyIntervalMonths 칸만 추가(기존 매달 작업은 1 = 매달 그대로). */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `consumable_items` ADD COLUMN `monthlyIntervalMonths` INTEGER NOT NULL DEFAULT 1")
+    }
+}

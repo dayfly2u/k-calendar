@@ -105,6 +105,8 @@ class ItemFormViewModel(
         private set
     var monthlyDueDayText by mutableStateOf("1")
         private set
+    var monthlyIntervalText by mutableStateOf("1")
+        private set
     var yearlyMonthText by mutableStateOf("1")
         private set
     var yearlyDayText by mutableStateOf("1")
@@ -145,6 +147,10 @@ class ItemFormViewModel(
     val monthlyDueDay: Int?
         get() = monthlyDueDayText.toIntOrNull()?.coerceIn(1, 31)
 
+    /** "N달마다"의 N(1 = 매달). 비었거나 0이면 저장 불가. */
+    val monthlyInterval: Int?
+        get() = monthlyIntervalText.toIntOrNull()?.takeIf { it >= 1 }?.coerceAtMost(12)
+
     val yearlyMonth: Int?
         get() = yearlyMonthText.toIntOrNull()?.coerceIn(1, 12)
 
@@ -162,8 +168,13 @@ class ItemFormViewModel(
                     cycleDays.takeIf { it > 0 }
                         ?.let { DueDateCalculator.nextDueDate(loadedCreatedAt, it, loadedLatestRecordDate, resumedAt = effectiveResumedAt) }
                 CycleMode.MONTHLY ->
-                    monthlyDueDay?.let {
-                        DueDateCalculator.nextDueDate(loadedCreatedAt, 30, loadedLatestRecordDate, monthlyDueDay = it, resumedAt = effectiveResumedAt)
+                    monthlyDueDay?.let { day ->
+                        monthlyInterval?.let { months ->
+                            DueDateCalculator.nextDueDate(
+                                loadedCreatedAt, 30, loadedLatestRecordDate, monthlyDueDay = day,
+                                resumedAt = effectiveResumedAt, monthlyIntervalMonths = months,
+                            )
+                        }
                     }
                 CycleMode.YEARLY -> {
                     val month = yearlyMonth
@@ -199,6 +210,7 @@ class ItemFormViewModel(
                 if (item.monthlyDueDay != null) {
                     cycleMode = CycleMode.MONTHLY
                     monthlyDueDayText = item.monthlyDueDay.toString()
+                    monthlyIntervalText = item.monthlyIntervalMonths.toString()
                 } else if (item.yearlyDueMonth != null) {
                     cycleMode = CycleMode.YEARLY
                     yearlyMonthText = item.yearlyDueMonth.toString()
@@ -229,6 +241,7 @@ class ItemFormViewModel(
     fun onCycleUnitChange(value: CycleUnit) { cycleUnit = value }
     fun onCycleValueChange(value: String) { cycleValueText = value.filter(Char::isDigit) }
     fun onMonthlyDueDayChange(value: String) { monthlyDueDayText = value.filter(Char::isDigit) }
+    fun onMonthlyIntervalChange(value: String) { monthlyIntervalText = value.filter(Char::isDigit) }
     fun onYearlyMonthChange(value: String) { yearlyMonthText = value.filter(Char::isDigit) }
     fun onYearlyDayChange(value: String) { yearlyDayText = value.filter(Char::isDigit) }
     fun onYearlyIsLunarChange(value: Boolean) { yearlyIsLunar = value }
@@ -258,7 +271,7 @@ class ItemFormViewModel(
 
     fun canSave(): Boolean = name.isNotBlank() && loadedAssetId != null && when (cycleMode) {
         CycleMode.INTERVAL -> cycleDays > 0
-        CycleMode.MONTHLY -> monthlyDueDay != null
+        CycleMode.MONTHLY -> monthlyDueDay != null && monthlyInterval != null
         CycleMode.YEARLY -> yearlyMonth != null && yearlyDay != null
     }
 
@@ -276,6 +289,7 @@ class ItemFormViewModel(
                     // 매달/매년 고정 주기일 때는 cycleDays가 실제 계산에 쓰이지 않지만, NOT NULL 컬럼이라 30일로 채워둔다.
                     cycleDays = if (cycleMode == CycleMode.INTERVAL) cycleDays else 30,
                     monthlyDueDay = if (cycleMode == CycleMode.MONTHLY) monthlyDueDay else null,
+                    monthlyIntervalMonths = if (cycleMode == CycleMode.MONTHLY) monthlyInterval ?: 1 else 1,
                     yearlyDueMonth = if (cycleMode == CycleMode.YEARLY) yearlyMonth else null,
                     yearlyDueDay = if (cycleMode == CycleMode.YEARLY) yearlyDay else null,
                     isYearlyLunar = if (cycleMode == CycleMode.YEARLY) yearlyIsLunar else null,
@@ -396,11 +410,12 @@ fun ItemFormScreen(
                     }
                     CycleMode.MONTHLY -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("매달", fontSize = 14.sp, color = Color(0xFF3A3F46))
+                            NumberBox(viewModel.monthlyIntervalText, viewModel::onMonthlyIntervalChange, "몇 달마다", width = 56.dp)
+                            Text("달마다", fontSize = 14.sp, color = Color(0xFF3A3F46))
                             NumberBox(viewModel.monthlyDueDayText, viewModel::onMonthlyDueDayChange, "일")
                             Text("일", fontSize = 14.sp, color = Color(0xFF3A3F46))
                         }
-                        Hint("말일이 없는 달(예: 2월 30일)은 그 달의 마지막 날로 자동 조정돼요.")
+                        Hint("1이면 매달, 2면 두 달마다예요(최대 12). 말일이 없는 달(예: 2월 30일)은 그 달의 마지막 날로 자동 조정돼요.")
                     }
                     CycleMode.YEARLY -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -490,6 +505,7 @@ fun ItemFormScreen(
                             nextDateNote(
                                 viewModel.cycleMode, viewModel.yearlyIsLunar,
                                 viewModel.yearlyMonth, viewModel.yearlyDay, viewModel.monthlyDueDay,
+                                viewModel.monthlyInterval ?: 1,
                             ),
                             fontSize = 12.sp,
                             color = TealPrimaryDark,

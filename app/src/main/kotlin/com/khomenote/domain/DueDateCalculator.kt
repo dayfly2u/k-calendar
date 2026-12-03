@@ -27,16 +27,19 @@ object DueDateCalculator {
         yearlyDueDay: Int? = null,
         yearlyDueIsLunar: Boolean = false,
         resumedAt: LocalDate? = null,
+        // monthlyDueDay와 함께 쓰는 "N달마다" — 1이면 매달, 2면 두 달마다 그 날짜.
+        monthlyIntervalMonths: Int = 1,
     ): LocalDate {
         // "잠시 멈춤"을 푼 뒤로 완료 기록이 없으면, 멈추기 전 일정을 잇지 않고 다시 켠 날 새로 만든 것처럼 계산한다
         // (간격 주기는 그날 + 간격, 매달/매년은 그날 이후 첫 지정일).
         if (resumedAt != null && (latestRecordDate == null || latestRecordDate.isBefore(resumedAt))) {
-            return nextDueDate(resumedAt, cycleDays, null, monthlyDueDay, yearlyDueMonth, yearlyDueDay, yearlyDueIsLunar)
+            return nextDueDate(resumedAt, cycleDays, null, monthlyDueDay, yearlyDueMonth, yearlyDueDay, yearlyDueIsLunar, monthlyIntervalMonths = monthlyIntervalMonths)
         }
         val hasRecord = latestRecordDate != null
         val base = latestRecordDate ?: itemCreatedAt
         return when {
-            monthlyDueDay != null -> nextMonthlyDueDate(base, monthlyDueDay, forceNextPeriod = hasRecord)
+            monthlyDueDay != null ->
+                nextMonthlyDueDate(base, monthlyDueDay, forceNextPeriod = hasRecord, intervalMonths = monthlyIntervalMonths.coerceAtLeast(1))
             yearlyDueMonth != null && yearlyDueDay != null && yearlyDueIsLunar ->
                 nextYearlyLunarDueDate(base, yearlyDueMonth, yearlyDueDay, forceNextPeriod = hasRecord)
             yearlyDueMonth != null && yearlyDueDay != null ->
@@ -52,14 +55,15 @@ object DueDateCalculator {
     // 이미 한 달 넘게 밀려서 처리한 경우(예: 9/30 지정일을 10/4에 처리) 10/30이 아니라 11/30으로
     // 두 달치를 건너뛰는 버그가 생긴다.
     // 말일이 없는 달(예: 2월 30일)은 그 달의 마지막 날로 당긴다.
-    private fun nextMonthlyDueDate(base: LocalDate, dayOfMonth: Int, forceNextPeriod: Boolean): LocalDate {
+    // intervalMonths(N달마다)는 처리한 occurrence에서 N달을 건너뛸 때만 쓰인다 — 첫 예정일은 매달과 같이 base 이후 첫 지정일.
+    private fun nextMonthlyDueDate(base: LocalDate, dayOfMonth: Int, forceNextPeriod: Boolean, intervalMonths: Int): LocalDate {
         val thisMonth = clampedMonthlyDate(base, dayOfMonth)
         if (!forceNextPeriod) {
             if (!thisMonth.isBefore(base)) return thisMonth
             return clampedMonthlyDate(base.plusMonths(1), dayOfMonth)
         }
         val fulfilled = nearestMonthlyOccurrence(base, dayOfMonth, thisMonth)
-        return clampedMonthlyDate(fulfilled.plusMonths(1), dayOfMonth)
+        return clampedMonthlyDate(fulfilled.plusMonths(intervalMonths.toLong()), dayOfMonth)
     }
 
     private fun clampedMonthlyDate(monthAnchor: LocalDate, dayOfMonth: Int): LocalDate =
