@@ -26,7 +26,9 @@ interface ReplacementRecordDao {
     // 홈 달력의 "한 일" — 모든 주기성작업의 이력을 작업·대상 이름과 함께.
     @Query(
         """
-        SELECT r.*, ci.name AS itemName, a.name AS assetName, a.categoryId AS categoryId
+        SELECT r.*, ci.name AS itemName, a.name AS assetName, a.categoryId AS categoryId,
+            ci.cycleDays AS itemCycleDays, ci.monthlyDueDay AS itemMonthlyDueDay,
+            ci.monthlyIntervalMonths AS itemMonthlyIntervalMonths, ci.yearlyDueMonth AS itemYearlyDueMonth
         FROM replacement_records r
         INNER JOIN consumable_items ci ON ci.id = r.consumableItemId
         INNER JOIN assets a ON a.id = ci.assetId

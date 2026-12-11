@@ -83,6 +83,13 @@ class HomeHistoryTest {
             historyCount = 0,
             longCycles = listOf(false, true, true),
         )
-        assertEquals(listOf(DayMarker.URGENT, DayMarker.LONG_CYCLE, DayMarker.UPCOMING), markers)
+        // 긴 주기는 알림 기간(DUE_SOON)이어도 빨간 마름모, 긴 주기가 맨 앞.
+        assertEquals(listOf(DayMarker.LONG_CYCLE, DayMarker.LONG_CYCLE, DayMarker.UPCOMING), markers)
+    }
+
+    @Test
+    fun `long cycle history shows as hollow diamond before plain history`() {
+        val markers = dayMarkers(emptyList(), historyCount = 2, longCycleHistoryCount = 1)
+        assertEquals(listOf(DayMarker.LONG_CYCLE_HISTORY, DayMarker.HISTORY), markers)
     }
 }

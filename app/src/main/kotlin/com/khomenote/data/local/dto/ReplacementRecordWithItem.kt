@@ -9,4 +9,9 @@ data class ReplacementRecordWithItem(
     val itemName: String,
     val assetName: String,
     val categoryId: Long,
+    // 달력에서 긴 주기 작업의 이력을 마름모로 찍기 위한 그 작업의 주기 정보(cycleLengthDays 계산용).
+    val itemCycleDays: Int = 30,
+    val itemMonthlyDueDay: Int? = null,
+    val itemMonthlyIntervalMonths: Int = 1,
+    val itemYearlyDueMonth: Int? = null,
 )

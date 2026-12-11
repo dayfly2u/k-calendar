@@ -60,7 +60,7 @@ private val PAST_DAY_COLOR = Color(0xFFA3AAAB)
 private val WEEKDAY_LABELS = listOf("일", "월", "화", "수", "목", "금", "토")
 
 /**
- * 홈의 월간 달력 보기(시안 MonthView.dc.html). 날짜 밑 **채운 점**은 그날이 다음 예정일인 작업 — 지남·알림 기간은 주황, 그 외는 2개월 넘는 긴 주기(매년 등)면 빨간 마름모, 나머지 청록.
+ * 홈의 월간 달력 보기(시안 MonthView.dc.html). 날짜 밑 **채운 점**은 그날이 다음 예정일인 작업 — 2개월 넘는 긴 주기(매년 등)는 언제나 빨간 마름모, 그 외 지남·알림 기간은 주황, 나머지 청록.
  * **속이 빈 작은 원**은 그날 남긴 지난 이력(주기성작업의 교체/구매 기록, 끝낸 일회성작업)이다.
  * 날짜를 누르면 아래에 그날 예정 작업이 홈 목록과 같은 행으로, 그 아래에 "한 일"(지난 이력)이 나온다.
  * 예정 데이터는 홈 목록과 같은 "다음 예정일"뿐이라 앞으로 달의 매달/매년 반복 날짜까지 미리 계산해 보여주지는 않는다.
@@ -136,6 +136,7 @@ internal fun HomeMonthView(
                             markers = dayMarkers(
                                 bands = rowsOfCell.map { dueBandFor(it.daysUntilDue, it.reminderLeadDays) },
                                 historyCount = date?.let { historyByDate[it]?.size } ?: 0,
+                                longCycleHistoryCount = date?.let { d -> historyByDate[d].orEmpty().count { it.isLongCycle } } ?: 0,
                                 longCycles = rowsOfCell.map { row ->
                                     row is HomeRowUiModel.Recurring && cycleLengthDays(row.status.item) > LONG_CYCLE_THRESHOLD_DAYS
                                 },
@@ -309,6 +310,10 @@ private fun DayCell(
                     }
                     DayMarker.UPCOMING -> Box(modifier = Modifier.size(6.dp).background(TealPrimary, CircleShape))
                     // 지난 이력 — 예정(채운 점)과 헷갈리지 않게 속이 빈 작은 원.
+                    // 긴 주기 작업의 지난 이력 — 기록해도 마름모 모양은 유지하고, 예정(채운 마름모)과 구분되게 속만 비운다.
+                    DayMarker.LONG_CYCLE_HISTORY -> Box(modifier = Modifier.size(8.dp), contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier.size(6.dp).rotate(45f).border(1.4.dp, LONG_CYCLE_DOT_COLOR))
+                    }
                     DayMarker.HISTORY -> Box(modifier = Modifier.size(6.dp).border(1.2.dp, HISTORY_RING_COLOR, CircleShape))
                 }
             }
