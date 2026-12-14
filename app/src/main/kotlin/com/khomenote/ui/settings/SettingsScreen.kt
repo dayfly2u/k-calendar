@@ -379,6 +379,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 }
             }
 
+            MorningMailSection()
+
             val versionName = remember {
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
             }
