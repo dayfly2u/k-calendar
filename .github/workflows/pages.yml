@@ -1,12 +1,13 @@
 name: 사용 설명서 GitHub Pages 배포
 
-# docs/user-guide 폴더만 사이트로 올린다 — docs/design, docs/superpowers 같은 내부 문서는 공개 사이트에 포함하지 않는다.
+# docs/user-guide, docs/privacy 폴더만 사이트로 올린다 — docs/design, docs/superpowers 같은 내부 문서는 공개 사이트에 포함하지 않는다.
 # 사용 설명서 주소: https://dayfly2u.github.io/k-calendar/user-guide/
 on:
   push:
     branches: [master]
     paths:
       - 'docs/user-guide/**'
+      - 'docs/privacy/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -28,10 +29,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 사이트 조립 (사용 설명서만)
+      - name: 사이트 조립 (사용 설명서 + 개인정보처리방침)
         run: |
           mkdir -p _site/user-guide
           cp -r docs/user-guide/. _site/user-guide/
+          # 개인정보처리방침(Play 등록용): https://dayfly2u.github.io/k-calendar/privacy/
+          mkdir -p _site/privacy
+          cp -r docs/privacy/. _site/privacy/
           # 사이트 첫 주소로 들어오면 사용 설명서로 보낸다.
           printf '%s\n' '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>생활달력</title><meta http-equiv="refresh" content="0; url=user-guide/"><link rel="canonical" href="user-guide/"></head><body><a href="user-guide/">생활달력 사용 설명서</a></body></html>' > _site/index.html
           touch _site/.nojekyll
