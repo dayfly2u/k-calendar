@@ -4,8 +4,14 @@ import android.content.Context
 import com.google.android.gms.auth.UserRecoverableAuthException
 import com.khomenote.di.AppContainer
 import com.khomenote.domain.DueDateCalculator
+import com.khomenote.domain.ReminderTargetSelector
+import com.khomenote.notification.ReminderScheduler
+import com.khomenote.ui.common.formatReminderTime
+import com.khomenote.ui.home.formatCycleLabel
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
+import android.content.res.Configuration
+import java.util.Locale
 
 /**
  * 아침 요약 메일을 만들어 보낸다. 데이터는 ReminderWorker가 보는 것과 같다(주기성작업은 DueDateCalculator로 다음
@@ -19,6 +25,12 @@ class MorningMailSender(
 ) {
     suspend fun collectTasks(today: LocalDate): List<MorningMailTask> {
         val container = AppContainer.getInstance(context)
+        // 메일은 앱 언어(영어일 수도 있음)와 상관없이 한국어로 — 공용 표기 함수에 한국어로 고정한 context를 넘긴다.
+        val ko = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.KOREAN) })
+        val (hour, minute) = ReminderScheduler.getTime(context)
+        val timeLabel = formatReminderTime(ko, hour, minute)
+        fun reminderLabel(leadDays: Int) =
+            formatReminderLabel(leadDays, ReminderTargetSelector.reminderMilestones(leadDays), timeLabel)
         val recurring = container.consumableItemRepository.getAllWithStatus().first()
             .filter { it.item.pausedSince == null }
             .map { status ->
@@ -36,12 +48,33 @@ class MorningMailSender(
                         resumedAt = item.resumedAt,
                     ),
                     title = "${status.assetName} · ${item.name}",
+                    details = MorningMailDetails(
+                        cycleLabel = formatCycleLabel(ko, item),
+                        reminderLabel = reminderLabel(item.reminderLeadDays),
+                        history = container.replacementRecordRepository.getByItem(item.id).first()
+                            .map { MorningMailRecord(it.date, it.price) },
+                    ),
+                    reminderLeadDays = item.reminderLeadDays,
                 )
             }
+        // 일회성작업의 이력 = 같은 대상에서 같은 이름으로 이미 "완료로 표시"한 일회성작업들.
+        val completedOneTime = container.repairRecordRepository.getCompletedWithAsset().first()
         val oneTime = container.repairRecordRepository.getPendingReminders().first().map {
-            MorningMailTask(dueDate = it.record.date, title = "${it.assetName} · ${it.record.name}")
+            val record = it.record
+            MorningMailTask(
+                dueDate = record.date,
+                title = "${it.assetName} · ${record.name}",
+                details = MorningMailDetails(
+                    cycleLabel = "일회성",
+                    reminderLabel = reminderLabel(record.reminderLeadDays ?: 0),
+                    history = completedOneTime
+                        .filter { done -> done.record.assetId == record.assetId && done.record.name.trim() == record.name.trim() }
+                        .map { done -> MorningMailRecord(done.record.date, done.record.price) },
+                ),
+                reminderLeadDays = record.reminderLeadDays ?: 0,
+            )
         }
-        // 메일은 오늘·지난·7일 안만 보여주므로 그 밖의 먼 일정은 buildMorningMail에서 걸러진다.
+        // 메일은 오늘·지난·챙길 때(알림 기간 안)만 보여주므로 그 밖의 먼 일정은 buildMorningMail에서 걸러진다.
         return recurring + oneTime
     }
 

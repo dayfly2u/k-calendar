@@ -4,40 +4,50 @@ import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import android.content.Context
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
+/** 화면 문구가 strings.xml에서 오므로 Robolectric으로 리소스를 읽는다. 기존 기대값은 한국어 그대로(qualifiers = "ko"). */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ko")
 class HomeHistoryTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+
 
     @Test
     fun `가격과 구매처를 가운뎃점으로 잇는다`() {
-        assertEquals("1,200,000원 · 쿠팡", formatHistorySubtitle(1_200_000, "쿠팡", null, "이력 기록"))
+        assertEquals("1,200,000원 · 쿠팡", formatHistorySubtitle(context, 1_200_000, "쿠팡", null, "이력 기록"))
     }
 
     @Test
     fun `가격만 있거나 구매처만 있어도 그것만 보여준다`() {
-        assertEquals("35,000원", formatHistorySubtitle(35_000, null, null, "이력 기록"))
-        assertEquals("쿠팡", formatHistorySubtitle(null, "쿠팡", null, "이력 기록"))
+        assertEquals("35,000원", formatHistorySubtitle(context, 35_000, null, null, "이력 기록"))
+        assertEquals("쿠팡", formatHistorySubtitle(context, null, "쿠팡", null, "이력 기록"))
     }
 
     @Test
     fun `구매처에 줄바꿈이 들어 있으면 앞의 빈 줄을 건너뛰고 첫 줄만 보여준다`() {
-        val vendor = "\nPIF영어36만. 개념상상28만\n수학의힘55만. "
-        assertEquals("1,200,000원 · PIF영어36만. 개념상상28만", formatHistorySubtitle(1_200_000, vendor, null, "이력 기록"))
+        val vendor = "\n학원비 36만. 교재비 28만\n간식비5만. "
+        assertEquals("1,200,000원 · 학원비 36만. 교재비 28만", formatHistorySubtitle(context, 1_200_000, vendor, null, "이력 기록"))
     }
 
     @Test
     fun `구매처가 없으면 메모 첫 줄을 대신 보여준다`() {
-        assertEquals("PIF영어:16만 개념상상:28만", formatHistorySubtitle(null, null, "PIF영어:16만 개념상상:28만\n수학의힘:55만", "이력 기록"))
+        assertEquals("학원비:16만 교재비:28만", formatHistorySubtitle(context, null, null, "학원비:16만 교재비:28만\n간식비:5만", "이력 기록"))
     }
 
     @Test
     fun `구매처가 공백뿐이면 없는 것으로 보고 메모를 쓴다`() {
-        assertEquals("메모", formatHistorySubtitle(null, "  \n ", "메모", "이력 기록"))
+        assertEquals("메모", formatHistorySubtitle(context, null, "  \n ", "메모", "이력 기록"))
     }
 
     @Test
     fun `가격 구매처 메모가 모두 없으면 대체 문구를 보여준다`() {
-        assertEquals("이력 기록", formatHistorySubtitle(null, null, null, "이력 기록"))
-        assertEquals("완료", formatHistorySubtitle(null, "", " ", "완료"))
+        assertEquals("이력 기록", formatHistorySubtitle(context, null, null, null, "이력 기록"))
+        assertEquals("완료", formatHistorySubtitle(context, null, "", " ", "완료"))
     }
 
     @Test

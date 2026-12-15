@@ -1,5 +1,7 @@
 package com.khomenote.ui.asset
 
+import android.content.Context
+import com.khomenote.R
 import com.khomenote.data.local.dto.ConsumableItemWithStatus
 import com.khomenote.data.local.entity.RepairRecordEntity
 import com.khomenote.domain.DueDateCalculator
@@ -57,10 +59,10 @@ internal fun summarizeAsset(
 }
 
 /** "주기성 4 · 일회성 3" — 0개인 쪽은 생략하고, 둘 다 없으면 "작업 없음". */
-internal fun cardCountsLabel(summary: AssetCardSummary): String {
+internal fun cardCountsLabel(context: Context, summary: AssetCardSummary): String {
     val parts = buildList {
-        if (summary.recurringCount > 0) add("주기성 ${summary.recurringCount}")
-        if (summary.oneTimeCount > 0) add("일회성 ${summary.oneTimeCount}")
+        if (summary.recurringCount > 0) add(context.getString(R.string.card_count_recurring, summary.recurringCount))
+        if (summary.oneTimeCount > 0) add(context.getString(R.string.card_count_onetime, summary.oneTimeCount))
     }
-    return if (parts.isEmpty()) "작업 없음" else parts.joinToString(" · ")
+    return if (parts.isEmpty()) context.getString(R.string.card_count_none) else parts.joinToString(" · ")
 }

@@ -93,6 +93,12 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
+import com.khomenote.R
+import com.khomenote.ui.common.formatDate
+import com.khomenote.ui.common.formatWon
 
 /**
  * 로컬 파일 경로를 BitmapFactory로 직접 디코드해서 보여주는 작은 썸네일.
@@ -190,8 +196,6 @@ class ItemDetailViewModelFactory(
 }
 
 private val RING_TRACK_COLOR = Color(0xFFE6EDED)
-private val DUE_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREAN)
-private val RECORD_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd")
 
 @Composable
 fun ItemDetailScreen(
@@ -257,15 +261,15 @@ fun ItemDetailScreen(
     recordPendingDelete?.let { record ->
         AlertDialog(
             onDismissRequest = { recordPendingDelete = null },
-            title = { Text("이 기록을 삭제할까요?") },
-            text = { Text("삭제된 기록은 되돌릴 수 없습니다.") },
+            title = { Text(stringResource(R.string.delete_record_title)) },
+            text = { Text(stringResource(R.string.delete_cannot_undo)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteRecord(record)
                     recordPendingDelete = null
-                }) { Text("삭제") }
+                }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { recordPendingDelete = null }) { Text("취소") } },
+            dismissButton = { TextButton(onClick = { recordPendingDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -277,26 +281,26 @@ fun ItemDetailScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", modifier = Modifier.size(22.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), modifier = Modifier.size(22.dp))
                 }
                 Text(status?.assetName.orEmpty(), modifier = Modifier.weight(1f), fontSize = 13.sp, color = TextSecondary)
                 if (status != null) {
                     TextButton(onClick = onEditItem) {
-                        Text("수정", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
+                        Text(stringResource(R.string.edit), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
                     }
                 }
             }
         },
     ) { padding ->
         if (!uiState.loaded) {
-            Text("불러오는 중...", modifier = Modifier.padding(padding).padding(16.dp))
+            Text(stringResource(R.string.loading), modifier = Modifier.padding(padding).padding(16.dp))
             return@Scaffold
         }
         if (status == null) {
             Column(modifier = Modifier.padding(padding).fillMaxSize().padding(16.dp)) {
-                Text("삭제되었거나 존재하지 않는 항목입니다")
+                Text(stringResource(R.string.item_not_found))
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onBack) { Text("뒤로 가기") }
+                Button(onClick = onBack) { Text(stringResource(R.string.go_back)) }
             }
             return@Scaffold
         }
@@ -334,21 +338,22 @@ fun ItemDetailScreen(
                 ) {
                     Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.size(8.dp))
-                    Text("이력 기록하기", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(stringResource(R.string.log_history), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
 
-                val count = StatValue(records.size.toString(), "회")
-                val totalCost = formatTotalCost(records.mapNotNull { it.price }.takeIf { it.isNotEmpty() }?.sum())
-                val averageInterval = formatAverageInterval(averageIntervalDays(records.map { it.date }))
+                val context = LocalContext.current
+                val count = StatValue(records.size.toString(), pluralStringResource(R.plurals.stat_times_unit, records.size))
+                val totalCost = formatTotalCost(context, records.mapNotNull { it.price }.takeIf { it.isNotEmpty() }?.sum())
+                val averageInterval = formatAverageInterval(context, averageIntervalDays(records.map { it.date }))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatCard("기록", count, Modifier.weight(1f))
-                    StatCard("누적 비용", totalCost, Modifier.weight(1f))
-                    StatCard("실제 평균 간격", averageInterval, Modifier.weight(1f))
+                    StatCard(stringResource(R.string.stat_records), count, Modifier.weight(1f))
+                    StatCard(stringResource(R.string.stat_total_cost), totalCost, Modifier.weight(1f))
+                    StatCard(stringResource(R.string.stat_avg_interval), averageInterval, Modifier.weight(1f))
                 }
 
-                Text("교체/구매 이력", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+                Text(stringResource(R.string.history_title), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
                 if (records.isEmpty()) {
-                    Text("아직 기록된 이력이 없습니다.", fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(stringResource(R.string.history_empty), fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(horizontal = 4.dp))
                 } else {
                     val cardShape = RoundedCornerShape(18.dp)
                     Column(
@@ -423,7 +428,7 @@ private fun HeroCard(status: ConsumableItemWithStatus, nextDueDate: LocalDate, d
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    if (paused != null) "멈춤" else dStyle.text,
+                    if (paused != null) stringResource(R.string.paused) else dStyle.text,
                     fontFamily = NumberFontFamily,
                     fontSize = if (paused != null) 26.sp else 32.sp,
                     lineHeight = 32.sp,
@@ -431,21 +436,25 @@ private fun HeroCard(status: ConsumableItemWithStatus, nextDueDate: LocalDate, d
                     color = if (paused != null) TextSecondary else ddayColor,
                 )
                 if (showElapsed && paused == null) {
-                    Text("${elapsedDays}일 / ${totalDays}일", fontSize = 11.sp, color = TextSecondary, modifier = Modifier.padding(top = 4.dp))
+                    Text(stringResource(R.string.elapsed_of_total, elapsedDays, totalDays), fontSize = 11.sp, color = TextSecondary, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(item.name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Row {
-                Text(if (paused != null) "멈춘 날 " else "다음 예정일 ", fontSize = 13.sp, color = Color(0xFF3A3F46))
-                Text((paused ?: nextDueDate).format(DUE_DATE_FORMAT), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3A3F46))
+                Text(stringResource(if (paused != null) R.string.paused_on_label else R.string.next_due_label) + " ", fontSize = 13.sp, color = Color(0xFF3A3F46))
+                Text(LocalContext.current.formatDate(paused ?: nextDueDate, R.string.date_due), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3A3F46))
             }
-            Text(formatCycleLabel(item), fontSize = 13.sp, color = TextSecondary)
+            Text(formatCycleLabel(LocalContext.current, item), fontSize = 13.sp, color = TextSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Notifications, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(13.dp))
                 val milestones = ReminderTargetSelector.reminderMilestones(item.reminderLeadDays)
-                val reminderText = if (paused != null) "멈춘 동안은 알림 없음" else if (item.reminderLeadDays <= 0) "당일 알림" else milestones.joinToString("·") + "일 전 알림"
+                val reminderText = when {
+                    paused != null -> stringResource(R.string.reminder_none_while_paused)
+                    item.reminderLeadDays <= 0 -> stringResource(R.string.reminder_same_day)
+                    else -> stringResource(R.string.reminder_milestones, milestones.joinToString("·"))
+                }
                 Text(reminderText, fontSize = 12.sp, color = TextSecondary)
             }
             if (!item.memo.isNullOrBlank()) {
@@ -491,12 +500,12 @@ private fun RecordRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 Text(
-                    record.date.format(RECORD_DATE_FORMAT),
+                    LocalContext.current.formatDate(record.date, R.string.date_record),
                     fontFamily = NumberFontFamily,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                 )
-                record.price?.let { Text("%,d원".format(it), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3A3F46)) }
+                record.price?.let { Text(LocalContext.current.formatWon(it), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3A3F46)) }
             }
             if (!record.vendor.isNullOrBlank()) Text(record.vendor, fontSize = 12.sp, color = TextSecondary)
             if (!record.memo.isNullOrBlank()) Text(record.memo, fontSize = 12.sp, color = TextSecondary, maxLines = 2)

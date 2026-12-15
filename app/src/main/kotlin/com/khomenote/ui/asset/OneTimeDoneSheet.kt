@@ -47,6 +47,10 @@ import com.khomenote.ui.theme.TealPrimary
 import com.khomenote.ui.theme.TealPrimaryDark
 import com.khomenote.ui.theme.TextSecondary
 import java.time.LocalDate
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import com.khomenote.R
+import com.khomenote.ui.common.formatDate
 
 /** "완료로 표시"에서 사용자가 확정한 값 — 구매처/영수증 사진은 주기성작업의 완료 기록과 같은 것을 남긴다. */
 data class OneTimeDoneInput(
@@ -99,9 +103,9 @@ fun OneTimeDoneSheet(
     KModalSheet(onDismiss = { discardUnsavedAndDismiss() }) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("$assetName · ${record.date.monthValue}월 ${record.date.dayOfMonth}일 예정", fontSize = 12.sp, color = TextSecondary)
+                Text(stringResource(R.string.onetime_scheduled_on, assetName, LocalContext.current.formatDate(record.date, R.string.date_month_day)), fontSize = 12.sp, color = TextSecondary)
                 Text(
-                    "한 번",
+                    stringResource(R.string.once_tag),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = TealPrimary,
@@ -110,39 +114,39 @@ fun OneTimeDoneSheet(
                         .padding(horizontal = 5.dp, vertical = 1.dp),
                 )
             }
-            Text("${record.name}, 끝났나요?", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.onetime_done_question, record.name), fontSize = 19.sp, fontWeight = FontWeight.Bold)
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DateField("한 날", doneDate, { doneDate = it }, Modifier.weight(1f))
+            DateField(stringResource(R.string.field_done_on), doneDate, { doneDate = it }, Modifier.weight(1f))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FormLabel("가격 (원)")
+                FormLabel(stringResource(R.string.field_price))
                 KTextField(
                     value = priceText,
                     onValueChange = { priceText = it.filter(Char::isDigit) },
-                    placeholder = "선택",
+                    placeholder = stringResource(R.string.optional),
                     keyboardType = KeyboardType.Number,
                 )
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormLabel("구매처/링크")
-            KTextField(value = vendor, onValueChange = { vendor = it }, placeholder = "선택", singleLine = false)
+            FormLabel(stringResource(R.string.field_vendor))
+            KTextField(value = vendor, onValueChange = { vendor = it }, placeholder = stringResource(R.string.optional), singleLine = false)
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ReceiptPhotoButton(photo, onClick = pickPhoto, modifier = Modifier.weight(1f))
             DashedActionButton(
                 icon = AppIcons.Notes,
-                label = if (showMemo) "메모 접기" else "메모",
+                label = stringResource(if (showMemo) R.string.memo_collapse else R.string.field_memo),
                 onClick = { showMemo = !showMemo },
                 modifier = Modifier.weight(1f),
             )
         }
         ReceiptPhotoError(photo)
         if (showMemo) {
-            KTextField(value = memo, onValueChange = { memo = it }, placeholder = "메모", singleLine = false)
+            KTextField(value = memo, onValueChange = { memo = it }, placeholder = stringResource(R.string.field_memo), singleLine = false)
         }
 
         Row(
@@ -155,7 +159,7 @@ fun OneTimeDoneSheet(
             verticalAlignment = Alignment.Top,
         ) {
             Icon(AppIcons.BellOff, contentDescription = null, tint = TealPrimaryDark, modifier = Modifier.padding(top = 1.dp).size(20.dp))
-            Text("알림이 꺼지고 홈에서 빠져요. ${assetName}의 일회성작업 기록에는 그대로 남아요.", fontSize = 13.sp, color = TealPrimaryDark)
+            Text(stringResource(R.string.onetime_done_info, assetName), fontSize = 13.sp, color = TealPrimaryDark)
         }
 
         Row(
@@ -168,7 +172,7 @@ fun OneTimeDoneSheet(
         ) {
             Icon(AppIcons.Refresh, contentDescription = null, tint = TealPrimary, modifier = Modifier.size(16.dp))
             Text(
-                "  매년 하는 일이면 주기성작업으로 바꾸기",
+                "  " + stringResource(R.string.convert_to_recurring),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = TealPrimary,
@@ -176,7 +180,7 @@ fun OneTimeDoneSheet(
         }
 
         SheetButtons(
-            confirmLabel = "완료로 표시",
+            confirmLabel = stringResource(R.string.mark_done),
             confirmIcon = Icons.Default.Check,
             onCancel = { discardUnsavedAndDismiss() },
             onConfirm = {

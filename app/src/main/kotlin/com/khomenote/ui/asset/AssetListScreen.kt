@@ -67,6 +67,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
+import androidx.compose.ui.platform.LocalContext
 
 class AssetListViewModel(
     private val assetRepository: AssetRepository,
@@ -186,18 +189,18 @@ fun AssetListScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "모아보기",
+                    stringResource(R.string.items_title),
                     modifier = Modifier.weight(1f),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 )
-                PillAddButton(label = "대상 추가", onClick = onAddAsset)
+                PillAddButton(label = stringResource(R.string.add_item), onClick = onAddAsset)
             }
         },
     ) { padding ->
         if (displayAssets.isEmpty()) {
             Text(
-                "등록된 대상이 없습니다. \"대상 추가\" 버튼을 눌러 추가하세요.",
+                stringResource(R.string.items_empty),
                 modifier = Modifier.padding(padding).padding(16.dp),
             )
             return@Scaffold
@@ -210,7 +213,7 @@ fun AssetListScreen(
             ) {
                 KFilterChip(
                     selected = categoryFilter == null,
-                    label = "전체 ${displayAssets.size}",
+                    label = stringResource(R.string.filter_all_count, displayAssets.size),
                     onClick = { viewModel.setCategoryFilter(null) },
                 )
                 categories.forEach { category ->
@@ -224,7 +227,7 @@ fun AssetListScreen(
             }
             if (visibleAssets.isEmpty()) {
                 Text(
-                    "해당 카테고리에 등록된 대상이 없습니다.",
+                    stringResource(R.string.items_empty_category),
                     modifier = Modifier.padding(16.dp),
                 )
             }
@@ -259,7 +262,7 @@ fun AssetListScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    Text(cardCountsLabel(summary), fontSize = 12.sp, color = TextSecondary)
+                                    Text(cardCountsLabel(LocalContext.current, summary), fontSize = 12.sp, color = TextSecondary)
                                     summary.nearest?.let { nearest ->
                                         val dStyle = dDayStyle(nearest.daysUntilDue, nearest.reminderLeadDays)
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

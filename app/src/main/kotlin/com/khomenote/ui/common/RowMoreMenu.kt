@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.khomenote.ui.theme.OrangeUrgentText
 import com.khomenote.ui.theme.SurfaceWhite
 import com.khomenote.ui.theme.TealPrimary
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
 
 private val MORE_ICON_COLOR = Color(0xFF5C6168)
 
@@ -34,13 +36,13 @@ fun RowMoreMenu(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onComplete: (() -> Unit)? = null,
-    editLabel: String = "수정",
-    deleteLabel: String = "삭제",
+    editLabel: String = stringResource(R.string.edit),
+    deleteLabel: String = stringResource(R.string.delete),
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }, modifier = Modifier.size(width = 36.dp, height = 44.dp)) {
-            Icon(Icons.Default.MoreVert, contentDescription = "더보기", tint = MORE_ICON_COLOR, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.cd_more), tint = MORE_ICON_COLOR, modifier = Modifier.size(18.dp))
         }
         DropdownMenu(
             expanded = expanded,
@@ -50,7 +52,7 @@ fun RowMoreMenu(
         ) {
             if (onComplete != null) {
                 DropdownMenuItem(
-                    text = { Text("완료로 표시") },
+                    text = { Text(stringResource(R.string.mark_done)) },
                     leadingIcon = { Icon(Icons.Default.Check, contentDescription = null, tint = TealPrimary, modifier = Modifier.size(18.dp)) },
                     onClick = { expanded = false; onComplete() },
                 )

@@ -40,6 +40,8 @@ import com.khomenote.ui.theme.SurfaceWhite
 import com.khomenote.ui.theme.TealPrimary
 import com.khomenote.ui.theme.TextFaint
 import com.khomenote.ui.theme.TextSecondary
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
 
 /**
  * 홈 헤더 "+" 버튼이 여는 바텀시트 — 대상(자산)을 고른 뒤 주기성작업/일회성작업 중 무엇을 추가할지 고른다.
@@ -61,14 +63,14 @@ fun HomeAddSheet(
         Column(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
             val target = assets.firstOrNull { it.asset.id == selectedId }
             if (target == null) {
-                Text("어디에 추가할까요?", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.add_where_title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 if (assets.isEmpty()) {
-                    Text("등록된 대상이 없어요. 먼저 대상(보일러, 자동차, 카드 등)을 추가해 주세요.", fontSize = 13.sp, color = TextSecondary)
+                    Text(stringResource(R.string.add_no_items), fontSize = 13.sp, color = TextSecondary)
                     Spacer(Modifier.height(16.dp))
-                    ChoiceButton(title = "새 대상 만들기", description = null, filled = true, onClick = onAddAsset)
+                    ChoiceButton(title = stringResource(R.string.new_item), description = null, filled = true, onClick = onAddAsset)
                 } else {
-                    Text("작업을 추가할 대상을 골라 주세요.", fontSize = 13.sp, color = TextSecondary)
+                    Text(stringResource(R.string.add_pick_item), fontSize = 13.sp, color = TextSecondary)
                     Spacer(Modifier.height(8.dp))
                     LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                         items(assets, key = { it.asset.id }) { asset ->
@@ -96,7 +98,7 @@ fun HomeAddSheet(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("+ 새 대상 만들기", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
+                        Text(stringResource(R.string.add_new_item_link), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
                     }
                 }
             } else {
@@ -108,18 +110,18 @@ fun HomeAddSheet(
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("무엇을 추가할까요?", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.add_what_title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
                 ChoiceButton(
-                    title = "주기성작업 추가",
-                    description = "반복해서 챙기는 일 — 필터 교체, 카드 실적, 기념일",
+                    title = stringResource(R.string.add_recurring),
+                    description = stringResource(R.string.add_recurring_desc),
                     filled = true,
                     onClick = { onAddRecurring(target.asset.id) },
                 )
                 Spacer(Modifier.height(10.dp))
                 ChoiceButton(
-                    title = "일회성작업 추가",
-                    description = "한 번만 하는 일 — 점검 예약, 수리, 신청 마감",
+                    title = stringResource(R.string.add_onetime),
+                    description = stringResource(R.string.add_onetime_desc),
                     filled = false,
                     onClick = { onAddOneTime(target.asset.id) },
                 )

@@ -23,9 +23,9 @@ private fun oneTimeNotificationId(repairRecordId: Long): Int = -repairRecordId.t
 fun createReminderChannel(context: Context) {
     val channel = NotificationChannel(
         REMINDER_CHANNEL_ID,
-        "교체 알림",
+        context.getString(R.string.notification_channel_name),
         NotificationManager.IMPORTANCE_DEFAULT,
-    ).apply { description = "소모품 교체·일회성작업 예정일 알림" }
+    ).apply { description = context.getString(R.string.notification_channel_description) }
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(channel)
 }

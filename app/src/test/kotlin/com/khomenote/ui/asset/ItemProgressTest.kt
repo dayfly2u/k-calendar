@@ -4,8 +4,18 @@ import com.khomenote.data.local.entity.ConsumableItemEntity
 import com.khomenote.ui.home.formatCycleLabel
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import android.content.Context
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
+/** 화면 문구가 strings.xml에서 오므로 Robolectric으로 리소스를 읽는다. 기존 기대값은 한국어 그대로(qualifiers = "ko"). */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ko")
 class ItemProgressTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+
 
     @Test
     fun `예정일이 오늘이면 진행률 100퍼센트`() {
@@ -60,6 +70,6 @@ class ItemProgressTest {
     @Test
     fun `주기 표기는 홈 둘째 줄과 같은 문구를 쓴다`() {
         val item = ConsumableItemEntity(assetId = 1, name = "엔진오일", cycleDays = 180)
-        assertEquals("6개월마다", formatCycleLabel(item))
+        assertEquals("6개월마다", formatCycleLabel(context, item))
     }
 }

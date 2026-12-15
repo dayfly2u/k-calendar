@@ -73,17 +73,21 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
+import com.khomenote.ui.common.formatDate
 
-enum class CycleUnit(val days: Int, val label: String) {
-    DAYS(1, "일"),
-    MONTHS(30, "개월"),
-    YEARS(365, "년"),
+enum class CycleUnit(val days: Int, @StringRes val labelRes: Int) {
+    DAYS(1, R.string.unit_days),
+    MONTHS(30, R.string.unit_months),
+    YEARS(365, R.string.unit_years),
 }
 
-enum class CycleMode(val label: String) {
-    INTERVAL("기간"),
-    MONTHLY("매달 특정 날짜"),
-    YEARLY("매년 특정 날짜"),
+enum class CycleMode {
+    INTERVAL,
+    MONTHLY,
+    YEARLY,
 }
 
 class ItemFormViewModel(
@@ -252,8 +256,8 @@ class ItemFormViewModel(
         reminderLeadDaysText = (reminderLeadDays + delta).coerceIn(0, 365).toString()
     }
 
-    internal fun applyQuickPick(pick: QuickPick) {
-        name = pick.name
+    internal fun applyQuickPick(pick: QuickPick, pickName: String) {
+        name = pickName
         cycleMode = pick.mode
         when (pick.mode) {
             CycleMode.INTERVAL -> {
@@ -320,7 +324,6 @@ class ItemFormViewModelFactory(
         ItemFormViewModel(consumableItemRepository, assetRepository, categoryRepository, assetIdForNew, itemId, presetName) as T
 }
 
-private val PREVIEW_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy년 M월 d일 (E)", Locale.KOREAN)
 
 @Composable
 fun ItemFormScreen(
@@ -333,7 +336,7 @@ fun ItemFormScreen(
     Scaffold(
         topBar = {
             FormTopBar(
-                title = if (isNew) "주기성작업 추가" else "주기성작업 수정",
+                title = stringResource(if (isNew) R.string.item_form_title_new else R.string.item_form_title_edit),
                 canSave = canSave,
                 onClose = onBack,
                 onSave = { viewModel.save(onSaved) },
@@ -351,13 +354,14 @@ fun ItemFormScreen(
         ) {
             if (isNew) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FieldLabel("빠른 선택")
+                    FieldLabel(stringResource(R.string.quick_picks))
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         QUICK_PICKS.forEach { pick ->
-                            KFilterChip(selected = false, label = pick.chipLabel, onClick = { viewModel.applyQuickPick(pick) })
+                            val pickName = stringResource(pick.nameRes)
+                            KFilterChip(selected = false, label = stringResource(pick.chipLabelRes), onClick = { viewModel.applyQuickPick(pick, pickName) })
                         }
                     }
                 }
@@ -365,16 +369,16 @@ fun ItemFormScreen(
 
             FormCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FieldLabel("이름")
+                    FieldLabel(stringResource(R.string.field_name))
                     KTextField(
                         value = viewModel.name,
                         onValueChange = viewModel::onNameChange,
-                        placeholder = "예: 엔진오일 교체, 어머니 생신",
+                        placeholder = stringResource(R.string.item_name_placeholder),
                     )
                 }
                 viewModel.assetLabel?.let { label ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("대상", fontSize = 13.sp, color = TextSecondary)
+                        Text(stringResource(R.string.field_item), fontSize = 13.sp, color = TextSecondary)
                         Text(
                             label,
                             fontSize = 13.sp,
@@ -389,9 +393,9 @@ fun ItemFormScreen(
             }
 
             FormCard {
-                FieldLabel("언제 돌아오나요")
+                FieldLabel(stringResource(R.string.when_does_it_repeat))
                 SegmentedTabs(
-                    options = listOf("기간마다", "매달", "매년"),
+                    options = listOf(stringResource(R.string.mode_interval), stringResource(R.string.mode_monthly), stringResource(R.string.mode_yearly)),
                     selectedIndex = CycleMode.entries.indexOf(viewModel.cycleMode),
                     onSelect = { viewModel.onCycleModeChange(CycleMode.entries[it]) },
                 )
@@ -400,40 +404,42 @@ fun ItemFormScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        NumberBox(viewModel.cycleValueText, viewModel::onCycleValueChange, "주기 숫자", width = 64.dp)
+                        UnitText(stringResource(R.string.interval_prefix))
+                        NumberBox(viewModel.cycleValueText, viewModel::onCycleValueChange, stringResource(R.string.cd_cycle_number), width = 64.dp)
                         RadioSegment(
-                            options = CycleUnit.entries.map { it.label },
+                            options = CycleUnit.entries.map { stringResource(it.labelRes) },
                             selectedIndex = CycleUnit.entries.indexOf(viewModel.cycleUnit),
                             onSelect = { viewModel.onCycleUnitChange(CycleUnit.entries[it]) },
                         )
-                        Text("마다", fontSize = 14.sp, color = Color(0xFF3A3F46))
+                        UnitText(stringResource(R.string.interval_suffix))
                     }
                     CycleMode.MONTHLY -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            NumberBox(viewModel.monthlyIntervalText, viewModel::onMonthlyIntervalChange, "몇 달마다", width = 56.dp)
-                            Text("달마다", fontSize = 14.sp, color = Color(0xFF3A3F46))
-                            NumberBox(viewModel.monthlyDueDayText, viewModel::onMonthlyDueDayChange, "일")
-                            Text("일", fontSize = 14.sp, color = Color(0xFF3A3F46))
+                            UnitText(stringResource(R.string.monthly_prefix))
+                            NumberBox(viewModel.monthlyIntervalText, viewModel::onMonthlyIntervalChange, stringResource(R.string.cd_month_interval), width = 56.dp)
+                            UnitText(stringResource(R.string.monthly_mid))
+                            NumberBox(viewModel.monthlyDueDayText, viewModel::onMonthlyDueDayChange, stringResource(R.string.cd_day))
+                            UnitText(stringResource(R.string.monthly_suffix))
                         }
-                        Hint("1이면 매달, 2면 두 달마다예요(최대 12). 말일이 없는 달(예: 2월 30일)은 그 달의 마지막 날로 자동 조정돼요.")
+                        Hint(stringResource(R.string.monthly_hint))
                     }
                     CycleMode.YEARLY -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             RadioSegment(
-                                options = listOf("양력", "음력"),
+                                options = listOf(stringResource(R.string.calendar_solar), stringResource(R.string.calendar_lunar)),
                                 selectedIndex = if (viewModel.yearlyIsLunar) 1 else 0,
                                 onSelect = { viewModel.onYearlyIsLunarChange(it == 1) },
                             )
-                            NumberBox(viewModel.yearlyMonthText, viewModel::onYearlyMonthChange, "월")
-                            Text("월", fontSize = 14.sp, color = Color(0xFF3A3F46))
-                            NumberBox(viewModel.yearlyDayText, viewModel::onYearlyDayChange, "일")
-                            Text("일", fontSize = 14.sp, color = Color(0xFF3A3F46))
+                            NumberBox(viewModel.yearlyMonthText, viewModel::onYearlyMonthChange, stringResource(R.string.cd_month))
+                            UnitText(stringResource(R.string.yearly_month_unit))
+                            NumberBox(viewModel.yearlyDayText, viewModel::onYearlyDayChange, stringResource(R.string.cd_day))
+                            UnitText(stringResource(R.string.yearly_day_unit))
                         }
                         Hint(
                             if (viewModel.yearlyIsLunar) {
-                                "음력 생일·제사처럼 매년 음력 날짜에 맞춰 그 해의 양력 날짜로 자동 환산돼요."
+                                stringResource(R.string.yearly_hint_lunar)
                             } else {
-                                "생일·기념일처럼 매년 돌아오는 날짜예요. 그 해에 없는 날짜(예: 2월 29일)는 그 달의 마지막 날로 자동 조정돼요."
+                                stringResource(R.string.yearly_hint_solar)
                             },
                         )
                     }
@@ -442,22 +448,23 @@ fun ItemFormScreen(
 
             FormCard {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FieldLabel("며칠 전부터 알려줄까요", modifier = Modifier.weight(1f))
-                    StepperButton("−", "하루 줄이기", enabled = viewModel.reminderLeadDays > 0) { viewModel.stepReminderLeadDays(-1) }
+                    FieldLabel(stringResource(R.string.remind_days_before_label), modifier = Modifier.weight(1f))
+                    StepperButton("−", stringResource(R.string.cd_one_day_less), enabled = viewModel.reminderLeadDays > 0) { viewModel.stepReminderLeadDays(-1) }
                     Row(modifier = Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.Bottom) {
                         Text(viewModel.reminderLeadDays.toString(), fontFamily = NumberFontFamily, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("일", fontSize = 13.sp, modifier = Modifier.padding(start = 1.dp, bottom = 3.dp))
+                        Text(stringResource(R.string.days_unit_short), fontSize = 13.sp, modifier = Modifier.padding(start = 1.dp, bottom = 3.dp))
                     }
-                    StepperButton("+", "하루 늘리기") { viewModel.stepReminderLeadDays(1) }
+                    StepperButton("+", stringResource(R.string.cd_one_day_more)) { viewModel.stepReminderLeadDays(1) }
                 }
-                val (alertHour, alertMinute) = ReminderScheduler.getTime(LocalContext.current)
-                Hint(reminderExplanation(viewModel.reminderLeadDays, formatReminderTime(alertHour, alertMinute)))
+                val context = LocalContext.current
+                val (alertHour, alertMinute) = ReminderScheduler.getTime(context)
+                Hint(reminderExplanation(context, viewModel.reminderLeadDays, formatReminderTime(context, alertHour, alertMinute)))
             }
 
             if (!isNew) {
                 FormCard {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FieldLabel("잠시 멈춤", modifier = Modifier.weight(1f))
+                        FieldLabel(stringResource(R.string.pause), modifier = Modifier.weight(1f))
                         Switch(
                             checked = viewModel.paused,
                             onCheckedChange = viewModel::onPausedChange,
@@ -472,15 +479,16 @@ fun ItemFormScreen(
                     }
                     Hint(
                         if (viewModel.paused) {
-                            "멈춘 동안은 홈·달력·알림에 나오지 않아요. 기록은 그대로 남아요. 다시 끄면 그날부터 새로 계산해요."
+                            stringResource(R.string.pause_hint_on)
                         } else {
-                            "한동안 챙기지 않아도 될 때 켜 두세요. 홈·달력·알림에서 잠시 빠져요."
+                            stringResource(R.string.pause_hint_off)
                         },
                     )
                 }
             }
 
             if (!viewModel.paused) viewModel.previewNextDueDate?.let { next ->
+                val context = LocalContext.current
                 val days = DueDateCalculator.daysUntilDue(next, LocalDate.now())
                 val dday = dDayStyle(days, viewModel.reminderLeadDays).text
                 Row(
@@ -494,15 +502,16 @@ fun ItemFormScreen(
                 ) {
                     Icon(Icons.Default.DateRange, contentDescription = null, tint = TealPrimaryDark, modifier = Modifier.size(24.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("다음 날짜", fontSize = 12.sp, color = TealPrimaryDark)
+                        Text(stringResource(R.string.next_date), fontSize = 12.sp, color = TealPrimaryDark)
                         Text(
-                            "${next.format(PREVIEW_DATE_FORMAT)} · $dday",
+                            "${context.formatDate(next, R.string.date_preview)} · $dday",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TealPrimaryDark,
                         )
                         Text(
                             nextDateNote(
+                                context,
                                 viewModel.cycleMode, viewModel.yearlyIsLunar,
                                 viewModel.yearlyMonth, viewModel.yearlyDay, viewModel.monthlyDueDay,
                                 viewModel.monthlyInterval ?: 1,
@@ -515,11 +524,11 @@ fun ItemFormScreen(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FieldLabel("메모 (최대 ${ITEM_MEMO_MAX_LINES}줄)")
+                FieldLabel(stringResource(R.string.memo_max_lines, ITEM_MEMO_MAX_LINES))
                 KTextField(
                     value = viewModel.memo,
                     onValueChange = viewModel::onMemoChange,
-                    placeholder = "예: 가족 식사 장소 미리 예약",
+                    placeholder = stringResource(R.string.item_memo_placeholder),
                     singleLine = false,
                 )
             }
@@ -535,4 +544,10 @@ private fun FieldLabel(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun Hint(text: String) {
     Text(text, fontSize = 12.sp, color = TextSecondary)
+}
+
+/** 숫자 칸 앞뒤의 단위 글자("마다", "달마다", "Every" 등) — 언어에 따라 빈 문자열이면 그리지 않는다(어순이 달라서). */
+@Composable
+private fun UnitText(text: String) {
+    if (text.isNotEmpty()) Text(text, fontSize = 14.sp, color = Color(0xFF3A3F46))
 }

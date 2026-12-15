@@ -1,8 +1,11 @@
 package com.khomenote.ui.home
 
+import android.content.Context
+import com.khomenote.R
 import com.khomenote.data.local.dto.RepairRecordWithAsset
 import com.khomenote.data.local.dto.ReplacementRecordWithItem
 import com.khomenote.ui.asset.cycleLengthDays
+import com.khomenote.ui.common.formatWon
 import java.time.LocalDate
 
 /** 달력 "한 일"의 종류 — 주기성작업의 이력(교체/구매 기록) 또는 끝낸 일회성작업. */
@@ -15,7 +18,10 @@ enum class HistoryKind { RECURRING, ONE_TIME }
 data class HistoryRowUiModel(
     val date: LocalDate,
     val title: String,
-    val subtitle: String,
+    /** 둘째 줄 재료 — 문구는 화면 언어로 그릴 때 [historySubtitle]이 만든다. */
+    val price: Long?,
+    val vendor: String?,
+    val memo: String?,
     val categoryId: Long,
     val kind: HistoryKind,
     val targetId: Long,
@@ -27,13 +33,21 @@ data class HistoryRowUiModel(
  * 한 일 줄의 둘째 줄: "1,200,000원 · 쿠팡". 구매처가 없으면 메모 첫 줄을 대신 쓰고, 구매처/메모의 줄바꿈은
  * 첫 줄만 보여준다(예전 버전에서 여러 줄로 적어 둔 기록). 아무것도 없으면 [fallback].
  */
-internal fun formatHistorySubtitle(price: Long?, vendor: String?, memo: String?, fallback: String): String {
+internal fun formatHistorySubtitle(context: Context, price: Long?, vendor: String?, memo: String?, fallback: String): String {
     val parts = listOfNotNull(
-        price?.let { "%,d원".format(it) },
+        price?.let { context.formatWon(it) },
         firstNonBlankLine(vendor) ?: firstNonBlankLine(memo),
     )
     return if (parts.isEmpty()) fallback else parts.joinToString(" · ")
 }
+
+/** 한 일 줄의 둘째 줄 — 아무것도 없으면 주기성작업은 "이력 기록", 일회성작업은 "완료". */
+internal fun historySubtitle(context: Context, row: HistoryRowUiModel): String = formatHistorySubtitle(
+    context, row.price, row.vendor, row.memo,
+    fallback = context.getString(
+        if (row.kind == HistoryKind.RECURRING) R.string.history_fallback_recurring else R.string.history_fallback_onetime,
+    ),
+)
 
 private fun firstNonBlankLine(text: String?): String? =
     text?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() }
@@ -41,7 +55,9 @@ private fun firstNonBlankLine(text: String?): String? =
 internal fun ReplacementRecordWithItem.toHistoryRow() = HistoryRowUiModel(
     date = record.date,
     title = "$assetName · $itemName",
-    subtitle = formatHistorySubtitle(record.price, record.vendor, record.memo, fallback = "이력 기록"),
+    price = record.price,
+    vendor = record.vendor,
+    memo = record.memo,
     categoryId = categoryId,
     kind = HistoryKind.RECURRING,
     targetId = record.consumableItemId,
@@ -52,7 +68,9 @@ internal fun ReplacementRecordWithItem.toHistoryRow() = HistoryRowUiModel(
 internal fun RepairRecordWithAsset.toHistoryRow() = HistoryRowUiModel(
     date = record.date,
     title = "$assetName · ${record.name}",
-    subtitle = formatHistorySubtitle(record.price, record.vendor, record.memo, fallback = "완료"),
+    price = record.price,
+    vendor = record.vendor,
+    memo = record.memo,
     categoryId = categoryId,
     kind = HistoryKind.ONE_TIME,
     targetId = record.assetId,

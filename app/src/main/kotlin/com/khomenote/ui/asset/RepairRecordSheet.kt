@@ -51,6 +51,8 @@ import com.khomenote.ui.theme.RowDivider
 import com.khomenote.ui.theme.TealPrimary
 import com.khomenote.ui.theme.TextSecondary
 import java.time.LocalDate
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
 
 data class RepairRecordInput(
     val name: String,
@@ -99,7 +101,8 @@ fun RepairRecordSheet(
     val pickPhoto = rememberReceiptPhotoPicker(photo, onPickPhoto)
     var reminderEnabled by remember { mutableStateOf(initial?.reminderLeadDays != null) }
     var reminderLeadDays by remember { mutableStateOf(initial?.reminderLeadDays ?: 3) }
-    val (alertHour, alertMinute) = ReminderScheduler.getTime(LocalContext.current)
+    val context = LocalContext.current
+    val (alertHour, alertMinute) = ReminderScheduler.getTime(context)
 
     fun discardUnsavedAndDismiss() {
         photo.discardUnsaved()
@@ -109,7 +112,7 @@ fun RepairRecordSheet(
     KModalSheet(onDismiss = { discardUnsavedAndDismiss() }) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (initial == null) "일회성작업 추가" else "일회성작업 수정",
+                stringResource(if (initial == null) R.string.onetime_form_title_new else R.string.onetime_form_title_edit),
                 modifier = Modifier.weight(1f),
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
@@ -128,36 +131,36 @@ fun RepairRecordSheet(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormLabel("이름")
-            KTextField(value = name, onValueChange = { name = it }, placeholder = "예: 보일러 점검")
+            FormLabel(stringResource(R.string.field_name))
+            KTextField(value = name, onValueChange = { name = it }, placeholder = stringResource(R.string.onetime_name_placeholder))
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DateField("날짜", selectedDate, { selectedDate = it }, Modifier.weight(1f))
+            DateField(stringResource(R.string.field_date), selectedDate, { selectedDate = it }, Modifier.weight(1f))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FormLabel("가격 (원)")
+                FormLabel(stringResource(R.string.field_price))
                 KTextField(
                     value = priceText,
                     onValueChange = { priceText = it.filter(Char::isDigit) },
-                    placeholder = "선택",
+                    placeholder = stringResource(R.string.optional),
                     keyboardType = KeyboardType.Number,
                 )
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormLabel("구매처/링크")
+            FormLabel(stringResource(R.string.field_vendor))
             // 여러 줄 칸 — 다른 시트의 구매처 칸과 같다(예전에 줄바꿈이 든 글을 적어 둔 기록도 전부 보이고 고칠 수 있다).
-            KTextField(value = vendor, onValueChange = { vendor = it }, placeholder = "선택", singleLine = false)
+            KTextField(value = vendor, onValueChange = { vendor = it }, placeholder = stringResource(R.string.optional), singleLine = false)
         }
 
         ReceiptPhotoButton(photo, onClick = pickPhoto, modifier = Modifier.fillMaxWidth())
         ReceiptPhotoError(photo)
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormLabel("메모")
+            FormLabel(stringResource(R.string.field_memo))
             // 여러 줄 칸 — "완료로 표시" 시트의 메모와 같게, 줄바꿈이 든 글도 전부 보이고 고칠 수 있다.
-            KTextField(value = memo, onValueChange = { memo = it }, placeholder = "선택", singleLine = false)
+            KTextField(value = memo, onValueChange = { memo = it }, placeholder = stringResource(R.string.optional), singleLine = false)
         }
 
         val cardShape = RoundedCornerShape(16.dp)
@@ -170,8 +173,8 @@ fun RepairRecordSheet(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("알림 받기", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text("켜면 홈에도 예정으로 보여요", fontSize = 12.sp, color = TextSecondary)
+                    Text(stringResource(R.string.remind_me), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.remind_me_hint), fontSize = 12.sp, color = TextSecondary)
                 }
                 Switch(
                     checked = reminderEnabled,
@@ -188,27 +191,30 @@ fun RepairRecordSheet(
             if (reminderEnabled) {
                 HorizontalDivider(color = RowDivider)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("며칠 전부터", modifier = Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF3A3F46))
-                    StepperButton("−", "하루 줄이기", enabled = reminderLeadDays > 0) { reminderLeadDays = (reminderLeadDays - 1).coerceAtLeast(0) }
+                    Text(stringResource(R.string.days_before_label), modifier = Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF3A3F46))
+                    StepperButton("−", stringResource(R.string.cd_one_day_less), enabled = reminderLeadDays > 0) { reminderLeadDays = (reminderLeadDays - 1).coerceAtLeast(0) }
                     Row(modifier = Modifier.width(48.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
                         Text(reminderLeadDays.toString(), fontFamily = NumberFontFamily, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("일", fontSize = 13.sp, modifier = Modifier.padding(start = 1.dp, bottom = 3.dp))
+                        Text(stringResource(R.string.days_unit_short), fontSize = 13.sp, modifier = Modifier.padding(start = 1.dp, bottom = 3.dp))
                     }
-                    StepperButton("+", "하루 늘리기") { reminderLeadDays = (reminderLeadDays + 1).coerceAtMost(365) }
+                    StepperButton("+", stringResource(R.string.cd_one_day_more)) { reminderLeadDays = (reminderLeadDays + 1).coerceAtMost(365) }
                 }
                 Text(
-                    "${reminderExplanation(reminderLeadDays, formatReminderTime(alertHour, alertMinute))}. 끄면 기록으로만 남아요.",
+                    stringResource(
+                        R.string.reminder_explain_with_off,
+                        reminderExplanation(context, reminderLeadDays, formatReminderTime(context, alertHour, alertMinute)),
+                    ),
                     fontSize = 12.sp,
                     color = TextSecondary,
                 )
             } else {
-                Text("끄면 기록으로만 남고 홈에는 보이지 않아요.", fontSize = 12.sp, color = TextSecondary)
+                Text(stringResource(R.string.reminder_off_hint), fontSize = 12.sp, color = TextSecondary)
             }
         }
 
         Spacer(Modifier.height(2.dp))
         SheetButtons(
-            confirmLabel = "저장",
+            confirmLabel = stringResource(R.string.save),
             onCancel = { discardUnsavedAndDismiss() },
             confirmEnabled = name.isNotBlank(),
             onConfirm = {

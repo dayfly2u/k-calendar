@@ -61,6 +61,9 @@ import com.khomenote.ui.theme.TextFaint
 import com.khomenote.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
+import com.khomenote.ui.common.formatDate
 
 /**
  * 설정의 "아침 요약 메일" 카드 — 구글 계정 연결, 켜기/끄기, 보낼 시각(기본 07:30), 지금 테스트 메일 보내기.
@@ -91,12 +94,12 @@ internal fun MorningMailSection() {
                         MorningMailScheduler.setEnabled(context, true)
                         enabled = true
                     }
-                    Toast.makeText(context, "구글 계정을 연결했어요", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.mail_connected_toast), Toast.LENGTH_SHORT).show()
                 }
-                .onFailure { Toast.makeText(context, it.message ?: "구글 로그인 실패", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(context, it.message ?: context.getString(R.string.mail_signin_failed), Toast.LENGTH_LONG).show() }
         } else {
             runCatching { auth.handleSignInResult(result.data) }
-                .onFailure { Toast.makeText(context, it.message ?: "구글 로그인을 취소했어요", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(context, it.message ?: context.getString(R.string.mail_signin_cancelled), Toast.LENGTH_LONG).show() }
         }
         enableAfterSignIn = false
     }
@@ -104,8 +107,8 @@ internal fun MorningMailSection() {
     if (confirmDisconnect) {
         AlertDialog(
             onDismissRequest = { confirmDisconnect = false },
-            title = { Text("구글 계정 연결을 끊을까요?") },
-            text = { Text("연결을 끊으면 아침 메일도 꺼져요. 다시 쓰려면 계정을 다시 연결하면 돼요.") },
+            title = { Text(stringResource(R.string.mail_disconnect_title)) },
+            text = { Text(stringResource(R.string.mail_disconnect_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDisconnect = false
@@ -113,15 +116,15 @@ internal fun MorningMailSection() {
                     MorningMailScheduler.setEnabled(context, false)
                     enabled = false
                     email = null
-                }) { Text("연결 끊기") }
+                }) { Text(stringResource(R.string.mail_disconnect)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDisconnect = false }) { Text("취소") } },
+            dismissButton = { TextButton(onClick = { confirmDisconnect = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
     val cardShape = RoundedCornerShape(18.dp)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("아침 요약 메일", modifier = Modifier.padding(horizontal = 4.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
+        Text(stringResource(R.string.mail_section), modifier = Modifier.padding(horizontal = 4.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -131,12 +134,12 @@ internal fun MorningMailSection() {
         ) {
             MailRow(
                 icon = Icons.Default.AccountCircle,
-                label = "구글 계정 연결",
+                label = stringResource(R.string.mail_connect_account),
                 showDivider = false,
                 onClick = { if (email == null) signInLauncher.launch(auth.signInIntent) else confirmDisconnect = true },
             ) {
                 Text(
-                    email ?: "연결 안 됨",
+                    email ?: stringResource(R.string.mail_not_connected),
                     fontSize = 12.sp,
                     color = if (email == null) TextFaint else TextSecondary,
                     maxLines = 1,
@@ -152,7 +155,7 @@ internal fun MorningMailSection() {
                     enabled = on
                 }
             }
-            MailRow(icon = Icons.Default.Email, label = "아침 메일 켜기", showDivider = true, onClick = { toggle(!enabled) }) {
+            MailRow(icon = Icons.Default.Email, label = stringResource(R.string.mail_enable), showDivider = true, onClick = { toggle(!enabled) }) {
                 Switch(
                     checked = enabled,
                     onCheckedChange = toggle,
@@ -167,7 +170,7 @@ internal fun MorningMailSection() {
             }
             MailRow(
                 icon = Icons.Default.DateRange,
-                label = "보낼 시각",
+                label = stringResource(R.string.mail_send_time),
                 showDivider = true,
                 onClick = {
                     TimePickerDialog(
@@ -182,36 +185,36 @@ internal fun MorningMailSection() {
                     ).show()
                 },
             ) {
-                Text(formatReminderTime(time.first, time.second), fontFamily = NumberFontFamily, fontWeight = FontWeight.Medium, color = TealPrimary)
+                Text(formatReminderTime(context, time.first, time.second), fontFamily = NumberFontFamily, fontWeight = FontWeight.Medium, color = TealPrimary)
             }
             MailRow(
                 icon = Icons.Default.Send,
-                label = "지금 테스트 메일 보내기",
+                label = stringResource(R.string.mail_send_test),
                 showDivider = true,
                 onClick = {
                     if (sending) return@MailRow
                     if (email == null) {
-                        Toast.makeText(context, "먼저 구글 계정을 연결해 주세요", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.mail_connect_first), Toast.LENGTH_SHORT).show()
                         return@MailRow
                     }
                     sending = true
                     scope.launch {
                         runCatching { MorningMailSender(context.applicationContext, auth).send(LocalDate.now(ReminderScheduler.ZONE), isTest = true) }
-                            .onSuccess { Toast.makeText(context, "테스트 메일을 보냈어요", Toast.LENGTH_SHORT).show() }
-                            .onFailure { Toast.makeText(context, "보내기 실패: ${it.message ?: it.javaClass.simpleName}", Toast.LENGTH_LONG).show() }
+                            .onSuccess { Toast.makeText(context, context.getString(R.string.mail_test_sent), Toast.LENGTH_SHORT).show() }
+                            .onFailure { Toast.makeText(context, context.getString(R.string.mail_send_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show() }
                         sending = false
                         lastSent = MorningMailScheduler.lastSentDate(context)
                         lastError = MorningMailScheduler.lastError(context)
                     }
                 },
             ) {
-                Text(if (sending) "보내는 중…" else "", fontSize = 12.sp, color = TextSecondary)
+                Text(if (sending) stringResource(R.string.mail_sending) else "", fontSize = 12.sp, color = TextSecondary)
             }
         }
         val status = when {
             lastError != null -> lastError
-            lastSent != null -> "마지막 아침 메일 ${lastSent!!.monthValue}월 ${lastSent!!.dayOfMonth}일"
-            enabled -> "매일 ${formatReminderTime(time.first, time.second)}에 ${email ?: "연결한 계정"}으로 보내요"
+            lastSent != null -> stringResource(R.string.mail_last_sent, context.formatDate(lastSent!!, R.string.date_month_day))
+            enabled -> stringResource(R.string.mail_schedule_note, formatReminderTime(context, time.first, time.second), email ?: stringResource(R.string.mail_connected_account))
             else -> null
         }
         if (status != null) {

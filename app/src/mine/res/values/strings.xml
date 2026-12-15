@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 내 폰용 빌드는 Play에서 받은 앱과 같이 깔려도 구분되게 이름을 다르게 한다. -->
+    <string name="app_name">K-Calendar (mine)</string>
+    <string name="mail_connected_toast">Google account connected</string>
+    <string name="mail_signin_failed">Google sign-in failed</string>
+    <string name="mail_signin_cancelled">Google sign-in was cancelled</string>
+    <string name="mail_disconnect_title">Disconnect your Google account?</string>
+    <string name="mail_disconnect_text">The morning mail will be turned off too. Connect the account again to use it.</string>
+    <string name="mail_disconnect">Disconnect</string>
+    <string name="mail_section">Morning summary mail</string>
+    <string name="mail_connect_account">Connect Google account</string>
+    <string name="mail_not_connected">Not connected</string>
+    <string name="mail_enable">Send morning mail</string>
+    <string name="mail_send_time">Send at</string>
+    <string name="mail_send_test">Send a test mail now</string>
+    <string name="mail_connect_first">Connect a Google account first</string>
+    <string name="mail_test_sent">Test mail sent</string>
+    <string name="mail_send_failed">Couldn\'t send: %1$s</string>
+    <string name="mail_sending">Sending…</string>
+    <string name="mail_last_sent">Last morning mail: %1$s</string>
+    <string name="mail_schedule_note">Sent daily at %1$s to %2$s</string>
+    <string name="mail_connected_account">your connected account</string>
+</resources>

@@ -29,6 +29,8 @@ import com.khomenote.ui.theme.CardBorder
 import com.khomenote.ui.theme.ChipBorderUnselected
 import com.khomenote.ui.theme.SurfaceWhite
 import com.khomenote.ui.theme.TealPrimary
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
 
 /** 입력 화면 맨 위 줄(시안 ItemForm.dc.html): ✕ 닫기 + 제목 + 오른쪽 청록 "저장" 알약(저장할 수 없으면 회색). */
 @Composable
@@ -39,7 +41,7 @@ fun FormTopBar(title: String, canSave: Boolean, onClose: () -> Unit, onSave: () 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
-            Icon(Icons.Default.Close, contentDescription = "닫기", modifier = Modifier.size(22.dp))
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close), modifier = Modifier.size(22.dp))
         }
         Text(title, modifier = Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Row(
@@ -51,7 +53,7 @@ fun FormTopBar(title: String, canSave: Boolean, onClose: () -> Unit, onSave: () 
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("저장", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(stringResource(R.string.save), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
 }

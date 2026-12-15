@@ -38,6 +38,8 @@ import com.khomenote.ui.theme.TealContainer
 import com.khomenote.ui.theme.TealPrimary
 import com.khomenote.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
 
 /** 카테고리 추가/수정 시트에서 고를 수 있는, 생활(집/가전/자동차/카드/기념일) 위주의 이모지. 5열로 배치. */
 val CATEGORY_EMOJI_PALETTE = listOf(
@@ -77,7 +79,7 @@ fun CategoryEditSheet(
 
     KModalSheet(onDismiss = onDismiss) {
         Text(
-            if (initial == null) "카테고리 추가" else "카테고리 수정",
+            stringResource(if (initial == null) R.string.category_sheet_title_new else R.string.category_sheet_title_edit),
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -88,30 +90,31 @@ fun CategoryEditSheet(
                 contentAlignment = Alignment.Center,
             ) { Text(emoji, fontSize = 26.sp) }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FormLabel("카테고리 이름")
+                FormLabel(stringResource(R.string.category_name))
                 KTextField(
                     value = name,
                     onValueChange = { name = it; error = null },
-                    placeholder = "예: 가전, 자동차, 카드",
+                    placeholder = stringResource(R.string.category_name_placeholder),
                 )
             }
         }
         error?.let { Text(it, fontSize = 12.sp, color = OrangeUrgent) }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FormLabel("아이콘")
+            FormLabel(stringResource(R.string.field_icon))
             CategoryEmojiGrid(selected = emoji, isTaken = isEmojiTaken, onSelected = { emoji = it })
-            Text("흐린 아이콘은 다른 카테고리에서 쓰는 중이에요", fontSize = 12.sp, color = TextSecondary)
+            Text(stringResource(R.string.icon_in_use_hint), fontSize = 12.sp, color = TextSecondary)
         }
 
         if (onDelete != null) {
             TextButton(onClick = onDelete) {
-                Text("카테고리 삭제", color = OrangeUrgent, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.delete_category), color = OrangeUrgent, fontWeight = FontWeight.Bold)
             }
         }
 
+        val nameError = stringResource(R.string.category_name_error)
         SheetButtons(
-            confirmLabel = "저장",
+            confirmLabel = stringResource(R.string.save),
             onCancel = onDismiss,
             onConfirm = {
                 val trimmed = name.trim()
@@ -119,7 +122,7 @@ fun CategoryEditSheet(
                     if (checkNameAvailable(trimmed)) {
                         onSave(trimmed, emoji)
                     } else {
-                        error = "이미 사용 중인 이름이거나 비어 있습니다."
+                        error = nameError
                     }
                 }
             },

@@ -42,6 +42,10 @@ import com.khomenote.ui.theme.TextSecondary
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import com.khomenote.R
+import com.khomenote.ui.common.formatDate
 
 data class ReplacementRecordInput(
     val date: LocalDate,
@@ -51,7 +55,6 @@ data class ReplacementRecordInput(
     val memo: String?,
 )
 
-private val NEXT_DUE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy년 M월 d일", Locale.KOREAN)
 
 /**
  * 주기성작업의 이력(교체/구매 기록)을 남기거나 고치는 바텀시트(시안 Done.dc.html).
@@ -96,7 +99,7 @@ fun ReplacementRecordSheet(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(assetName, fontSize = 12.sp, color = TextSecondary)
                 Text(
-                    if (initial == null) "${item.name} 이력 기록" else "${item.name} 이력 수정",
+                    stringResource(if (initial == null) R.string.record_sheet_title_new else R.string.record_sheet_title_edit, item.name),
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -104,36 +107,36 @@ fun ReplacementRecordSheet(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DateField("한 날", selectedDate, { selectedDate = it }, Modifier.weight(1f))
+            DateField(stringResource(R.string.field_done_on), selectedDate, { selectedDate = it }, Modifier.weight(1f))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FormLabel("가격 (원)")
+                FormLabel(stringResource(R.string.field_price))
                 KTextField(
                     value = priceText,
                     onValueChange = { priceText = it.filter(Char::isDigit) },
-                    placeholder = "선택",
+                    placeholder = stringResource(R.string.optional),
                     keyboardType = KeyboardType.Number,
                 )
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormLabel("구매처/링크")
+            FormLabel(stringResource(R.string.field_vendor))
             // 여러 줄 칸 — 예전 버전에서 줄바꿈이 든 글을 구매처에 적어 둔 기록도 전부 보이고 고칠 수 있다.
-            KTextField(value = vendor, onValueChange = { vendor = it }, placeholder = "선택", singleLine = false)
+            KTextField(value = vendor, onValueChange = { vendor = it }, placeholder = stringResource(R.string.optional), singleLine = false)
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ReceiptPhotoButton(photo, onClick = pickPhoto, modifier = Modifier.weight(1f))
             DashedActionButton(
                 icon = AppIcons.Notes,
-                label = if (showMemo) "메모 접기" else "메모",
+                label = stringResource(if (showMemo) R.string.memo_collapse else R.string.field_memo),
                 onClick = { showMemo = !showMemo },
                 modifier = Modifier.weight(1f),
             )
         }
         ReceiptPhotoError(photo)
         if (showMemo) {
-            KTextField(value = memo, onValueChange = { memo = it }, placeholder = "메모", singleLine = false)
+            KTextField(value = memo, onValueChange = { memo = it }, placeholder = stringResource(R.string.field_memo), singleLine = false)
         }
 
         if (nextDue != null) {
@@ -148,15 +151,18 @@ fun ReplacementRecordSheet(
             ) {
                 Icon(AppIcons.Refresh, contentDescription = null, tint = TealPrimaryDark, modifier = Modifier.size(20.dp))
                 Row {
-                    Text("다음 예정일은 ", fontSize = 14.sp, color = TealPrimaryDark)
-                    Text(nextDue.format(NEXT_DUE_FORMAT), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TealPrimaryDark)
-                    Text("로 넘어가요", fontSize = 14.sp, color = TealPrimaryDark)
+                    // 어순이 언어마다 달라서 앞·뒤 문구를 나눠 둔다(영어는 뒤 문구가 비어 있음).
+                    Text(stringResource(R.string.next_due_prefix) + " ", fontSize = 14.sp, color = TealPrimaryDark)
+                    Text(LocalContext.current.formatDate(nextDue, R.string.date_full), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TealPrimaryDark)
+                    stringResource(R.string.next_due_suffix).takeIf { it.isNotEmpty() }?.let {
+                        Text(it, fontSize = 14.sp, color = TealPrimaryDark)
+                    }
                 }
             }
         }
 
         SheetButtons(
-            confirmLabel = if (initial == null) "이력 기록" else "저장",
+            confirmLabel = stringResource(if (initial == null) R.string.log_record else R.string.save),
             confirmIcon = Icons.Default.Check,
             onCancel = { discardUnsavedAndDismiss() },
             onConfirm = {

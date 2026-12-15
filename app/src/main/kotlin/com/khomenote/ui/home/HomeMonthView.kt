@@ -51,13 +51,23 @@ import com.khomenote.ui.theme.TextPrimary
 import com.khomenote.ui.theme.TextSecondary
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import com.khomenote.R
+import com.khomenote.ui.common.appLocale
+import java.time.DayOfWeek
+import java.time.format.TextStyle
 
 private val URGENT_DOT_COLOR = Color(0xFFE0702A)
 // 2개월 넘는 긴 주기(매년 등) 작업 — 사용자 요청으로 "청록 + 급한 것만 주황" 규칙에 더한 예외.
 private val LONG_CYCLE_DOT_COLOR = Color(0xFFB0121B)
 private val HISTORY_RING_COLOR = Color(0xFF7FA8AB)
 private val PAST_DAY_COLOR = Color(0xFFA3AAAB)
-private val WEEKDAY_LABELS = listOf("일", "월", "화", "수", "목", "금", "토")
+/** 달력 머리 요일 — 일요일부터, 앱 언어로("일 월 화…" / "Sun Mon Tue…"). */
+private val WEEKDAYS_FROM_SUNDAY = listOf(
+    DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+    DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY,
+)
 
 /**
  * 홈의 월간 달력 보기(시안 MonthView.dc.html). 날짜 밑 **채운 점**은 그날이 다음 예정일인 작업 — 2개월 넘는 긴 주기(매년 등)는 언제나 빨간 마름모, 그 외 지남·알림 기간은 주황, 나머지 청록.
@@ -100,21 +110,22 @@ internal fun HomeMonthView(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onMoveMonth(-1) }, modifier = Modifier.size(44.dp)) {
-                    Icon(AppIcons.ChevronLeft, contentDescription = "이전 달", tint = TealPrimary, modifier = Modifier.size(20.dp))
+                    Icon(AppIcons.ChevronLeft, contentDescription = stringResource(R.string.cd_prev_month), tint = TealPrimary, modifier = Modifier.size(20.dp))
                 }
                 Text(
-                    monthTitle(visibleMonth),
+                    monthTitle(LocalContext.current, visibleMonth),
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 IconButton(onClick = { onMoveMonth(1) }, modifier = Modifier.size(44.dp)) {
-                    Icon(AppIcons.ChevronRight, contentDescription = "다음 달", tint = TealPrimary, modifier = Modifier.size(20.dp))
+                    Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.cd_next_month), tint = TealPrimary, modifier = Modifier.size(20.dp))
                 }
             }
             Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                WEEKDAY_LABELS.forEach { label ->
+                val locale = LocalContext.current.appLocale()
+                WEEKDAYS_FROM_SUNDAY.map { it.getDisplayName(TextStyle.SHORT, locale) }.forEach { label ->
                     Text(
                         label,
                         modifier = Modifier.weight(1f),
@@ -156,14 +167,14 @@ internal fun HomeMonthView(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            Text(dayTitle(selected), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(relativeDayText(ChronoUnit.DAYS.between(today, selected)), fontSize = 12.sp, color = TextSecondary)
+            Text(dayTitle(LocalContext.current, selected), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(relativeDayText(LocalContext.current, ChronoUnit.DAYS.between(today, selected)), fontSize = 12.sp, color = TextSecondary)
         }
         val rowsOfDay = itemsByDate[selected].orEmpty()
         val historyOfDay = historyByDate[selected].orEmpty()
         val rowsShape = RoundedCornerShape(18.dp)
         if (rowsOfDay.isEmpty() && historyOfDay.isEmpty()) {
-            Text("이 날은 예정도 기록도 없어요", fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(stringResource(R.string.calendar_day_empty), fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(horizontal = 4.dp))
         }
         if (rowsOfDay.isNotEmpty()) {
             Column(
@@ -181,7 +192,7 @@ internal fun HomeMonthView(
         }
         if (historyOfDay.isNotEmpty()) {
             Text(
-                "한 일",
+                stringResource(R.string.done_on_day),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = TealPrimary,
@@ -219,7 +230,7 @@ private fun HistoryRow(row: HistoryRowUiModel, onClick: () -> Unit) {
             modifier = Modifier.size(28.dp).clip(CircleShape).background(TealContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.Check, contentDescription = "기록함", tint = TealPrimary, modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.Check, contentDescription = stringResource(R.string.cd_logged), tint = TealPrimary, modifier = Modifier.size(16.dp))
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -234,7 +245,7 @@ private fun HistoryRow(row: HistoryRowUiModel, onClick: () -> Unit) {
                 if (row.kind == HistoryKind.ONE_TIME) {
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "한 번",
+                        stringResource(R.string.once_tag),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = TealPrimary,
@@ -244,7 +255,7 @@ private fun HistoryRow(row: HistoryRowUiModel, onClick: () -> Unit) {
                     )
                 }
             }
-            Text(row.subtitle, fontSize = 12.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(historySubtitle(LocalContext.current, row), fontSize = 12.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text("›", fontSize = 20.sp, color = TextFaint)
     }

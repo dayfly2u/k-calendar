@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.sp
 import com.khomenote.ui.common.AppIcons
 import com.khomenote.ui.common.DashedActionButton
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
 
 /**
  * 영수증 사진 한 장을 고르고 정리하는 규칙 — 주기성작업 이력 시트, 일회성작업 추가/수정 시트, "완료로 표시" 시트가 같이 쓴다.
@@ -88,7 +90,7 @@ fun rememberReceiptPhotoPicker(photo: ReceiptPhotoState, onPickPhoto: suspend (U
 fun ReceiptPhotoButton(photo: ReceiptPhotoState, onClick: () -> Unit, modifier: Modifier = Modifier) {
     DashedActionButton(
         icon = AppIcons.Camera,
-        label = if (photo.path == null) "영수증 사진" else "사진 첨부됨 · 다시 선택",
+        label = stringResource(if (photo.path == null) R.string.receipt_photo else R.string.photo_attached_change),
         onClick = onClick,
         modifier = modifier,
         leading = photo.path?.let { path ->
@@ -105,5 +107,5 @@ fun ReceiptPhotoButton(photo: ReceiptPhotoState, onClick: () -> Unit, modifier: 
 
 @Composable
 fun ReceiptPhotoError(photo: ReceiptPhotoState) {
-    if (photo.pickFailed) Text("사진을 불러오지 못했습니다", fontSize = 12.sp, color = Color.Red)
+    if (photo.pickFailed) Text(stringResource(R.string.photo_load_failed), fontSize = 12.sp, color = Color.Red)
 }

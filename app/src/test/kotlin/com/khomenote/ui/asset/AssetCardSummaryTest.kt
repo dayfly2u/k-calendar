@@ -7,8 +7,18 @@ import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import android.content.Context
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
+/** 화면 문구가 strings.xml에서 오므로 Robolectric으로 리소스를 읽는다. 기존 기대값은 한국어 그대로(qualifiers = "ko"). */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ko")
 class AssetCardSummaryTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+
     private val today = LocalDate.of(2026, 10, 18)
 
     private fun status(assetId: Long, name: String, cycleDays: Int, lastDone: LocalDate?, lead: Int = 7) =
@@ -69,9 +79,9 @@ class AssetCardSummaryTest {
 
     @Test
     fun `개수 표기는 0개인 쪽을 생략한다`() {
-        assertEquals("주기성 4 · 일회성 3", cardCountsLabel(AssetCardSummary(4, 3, null)))
-        assertEquals("주기성 2", cardCountsLabel(AssetCardSummary(2, 0, null)))
-        assertEquals("일회성 1", cardCountsLabel(AssetCardSummary(0, 1, null)))
-        assertEquals("작업 없음", cardCountsLabel(AssetCardSummary.EMPTY))
+        assertEquals("주기성 4 · 일회성 3", cardCountsLabel(context, AssetCardSummary(4, 3, null)))
+        assertEquals("주기성 2", cardCountsLabel(context, AssetCardSummary(2, 0, null)))
+        assertEquals("일회성 1", cardCountsLabel(context, AssetCardSummary(0, 1, null)))
+        assertEquals("작업 없음", cardCountsLabel(context, AssetCardSummary.EMPTY))
     }
 }

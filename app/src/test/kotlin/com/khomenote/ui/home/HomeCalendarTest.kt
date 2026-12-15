@@ -5,8 +5,18 @@ import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import android.content.Context
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
+/** 화면 문구가 strings.xml에서 오므로 Robolectric으로 리소스를 읽는다. 기존 기대값은 한국어 그대로(qualifiers = "ko"). */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ko")
 class HomeCalendarTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+
 
     @Test
     fun `2026년 10월은 목요일 시작이라 앞에 빈 칸 4개 그리고 35칸이다`() {
@@ -72,14 +82,14 @@ class HomeCalendarTest {
 
     @Test
     fun `월 제목과 날짜 제목 표기`() {
-        assertEquals("2026년 10월", monthTitle(YearMonth.of(2026, 10)))
-        assertEquals("10월 22일 (목)", dayTitle(LocalDate.of(2026, 10, 22)))
+        assertEquals("2026년 10월", monthTitle(context, YearMonth.of(2026, 10)))
+        assertEquals("10월 22일 (목)", dayTitle(context, LocalDate.of(2026, 10, 22)))
     }
 
     @Test
     fun `상대 일수 표기`() {
-        assertEquals("D-4", relativeDayText(4))
-        assertEquals("오늘", relativeDayText(0))
-        assertEquals("D+3", relativeDayText(-3))
+        assertEquals("D-4", relativeDayText(context, 4))
+        assertEquals("오늘", relativeDayText(context, 0))
+        assertEquals("D+3", relativeDayText(context, -3))
     }
 }

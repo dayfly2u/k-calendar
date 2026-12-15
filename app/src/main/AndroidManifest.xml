@@ -2,8 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- 아침 요약 메일(Gmail API) 발송 -->
-    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".KHomeNoteApp"

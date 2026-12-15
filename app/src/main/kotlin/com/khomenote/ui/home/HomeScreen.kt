@@ -96,6 +96,7 @@ import com.khomenote.ui.theme.TealHeaderMuted
 import com.khomenote.ui.theme.TealPrimary
 import com.khomenote.ui.theme.TealPrimaryDark
 import com.khomenote.ui.theme.TextFaint
+import com.khomenote.ui.theme.TextPrimary
 import com.khomenote.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,6 +111,9 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
+import com.khomenote.ui.common.formatDate
 
 /** 홈 대시보드 한 줄 — 주기성작업(소모품)과 일회성작업(알림 받기를 켠 것만)을 한 목록에 합쳐서 보여준다. */
 sealed interface HomeRowUiModel {
@@ -284,8 +288,12 @@ internal data class DDayStyle(val text: String, val background: Color, val textC
 // 지난 날짜(연체)는 주황 바탕에 흰 글자로 "D+N". 그 외는 남은 날짜에 따라 소모품별 알림 설정일
 // (reminderLeadDays) 이내는 연한주황, 31일 이하는 연한청록, 100일 이하/그 뒤는 바탕 없이 보조 글자색만
 // 두 단계로 흐리게 — 급하지 않은 구간은 눈에 크게 띌 이유가 없어 폰트를 작게 둔다.
-internal fun dDayStyle(daysUntilDue: Long, reminderLeadDays: Int): DDayStyle {
-    val overdueText = if (daysUntilDue == 0L) "오늘" else "D-$daysUntilDue"
+@Composable
+internal fun dDayStyle(daysUntilDue: Long, reminderLeadDays: Int): DDayStyle =
+    dDayStyle(daysUntilDue, reminderLeadDays, todayText = stringResource(R.string.today))
+
+internal fun dDayStyle(daysUntilDue: Long, reminderLeadDays: Int, todayText: String): DDayStyle {
+    val overdueText = if (daysUntilDue == 0L) todayText else "D-$daysUntilDue"
     return when (dueBandFor(daysUntilDue, reminderLeadDays)) {
         DueBand.OVERDUE -> DDayStyle("D+${-daysUntilDue}", OrangeUrgent, Color.White, large = true)
         DueBand.DUE_SOON -> DDayStyle(overdueText, OrangeUrgentContainer, OrangeUrgentText, large = true)
@@ -295,7 +303,6 @@ internal fun dDayStyle(daysUntilDue: Long, reminderLeadDays: Int): DDayStyle {
     }
 }
 
-private val HEADER_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("M월 d일")
 
 @Composable
 private fun HomeHeader(
@@ -306,7 +313,7 @@ private fun HomeHeader(
     onAddClick: () -> Unit,
 ) {
     val today = remember { LocalDate.now() }
-    val weekday = today.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.KOREAN)
+    val context = LocalContext.current
     // 앱이 targetSdk 36이라 상태바 뒤까지 그려지는데, 바깥 Scaffold가 이 화면에는 상태바 높이를 패딩으로 주지 않는다
     // (AppRoot 참고) — 청록 바탕이 상태바 영역까지 덮고, 그 위 흰 상태바 아이콘이 잘 보이도록 헤더가 직접 상태바 높이만큼 내려앉는다.
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -323,9 +330,9 @@ private fun HomeHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("생활달력", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TealHeaderMuted)
+                Text(stringResource(R.string.app_name), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TealHeaderMuted)
                 Text(
-                    "${today.format(HEADER_DATE_FORMAT)} $weekday",
+                    context.formatDate(today, R.string.date_header),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -333,7 +340,7 @@ private fun HomeHeader(
             }
             ViewModeToggle(viewMode, onViewModeChange)
             CircleAddButton(
-                contentDescription = "추가",
+                contentDescription = stringResource(R.string.cd_add),
                 onClick = onAddClick,
                 background = Color.Transparent,
                 borderColor = HEADER_BUTTON_BORDER,
@@ -345,15 +352,15 @@ private fun HomeHeader(
             Spacer(Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 HomeSummaryTile(
-                    "지났어요", summary.overdue, { onSummaryClick(DueBand.OVERDUE) },
+                    stringResource(R.string.band_overdue), summary.overdue, { onSummaryClick(DueBand.OVERDUE) },
                     Modifier.weight(1f), showDot = summary.overdue > 0,
                 )
                 HomeSummaryTile(
-                    "챙길 때", summary.dueSoon, { onSummaryClick(DueBand.DUE_SOON) },
+                    stringResource(R.string.band_due_soon), summary.dueSoon, { onSummaryClick(DueBand.DUE_SOON) },
                     Modifier.weight(1f), leftDivider = true,
                 )
                 HomeSummaryTile(
-                    "한 달 안", summary.withinMonth, { onSummaryClick(DueBand.WITHIN_MONTH) },
+                    stringResource(R.string.band_within_month), summary.withinMonth, { onSummaryClick(DueBand.WITHIN_MONTH) },
                     Modifier.weight(1f), leftDivider = true,
                 )
             }
@@ -368,8 +375,8 @@ private fun ViewModeToggle(viewMode: HomeViewMode, onChange: (HomeViewMode) -> U
         modifier = Modifier.clip(RoundedCornerShape(22.dp)).background(TealPrimaryDark).padding(3.dp),
     ) {
         listOf(
-            Triple(HomeViewMode.LIST, AppIcons.ViewList, "목록"),
-            Triple(HomeViewMode.CALENDAR, AppIcons.ViewCalendar, "달력"),
+            Triple(HomeViewMode.LIST, AppIcons.ViewList, stringResource(R.string.view_list)),
+            Triple(HomeViewMode.CALENDAR, AppIcons.ViewCalendar, stringResource(R.string.view_calendar)),
         ).forEach { (mode, icon, description) ->
             val selected = viewMode == mode
             Box(
@@ -439,8 +446,8 @@ private fun HomeSummaryTile(
 @Composable
 internal fun HomeRow(uiModel: HomeRowUiModel, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
     val subtitle = when (uiModel) {
-        is HomeRowUiModel.Recurring -> formatRecurringSubtitle(uiModel.status.item, uiModel.status.latestRecordDate)
-        is HomeRowUiModel.OneTime -> formatOneTimeSubtitle(uiModel.record.record)
+        is HomeRowUiModel.Recurring -> formatRecurringSubtitle(LocalContext.current, uiModel.status.item, uiModel.status.latestRecordDate)
+        is HomeRowUiModel.OneTime -> formatOneTimeSubtitle(LocalContext.current, uiModel.record.record)
     }
     val dStyle = dDayStyle(uiModel.daysUntilDue, uiModel.reminderLeadDays)
     Row(
@@ -466,7 +473,7 @@ internal fun HomeRow(uiModel: HomeRowUiModel, onClick: () -> Unit, onLongClick: 
                 if (uiModel is HomeRowUiModel.OneTime) {
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "한 번",
+                        stringResource(R.string.once_tag),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = TealPrimary,
@@ -663,7 +670,7 @@ fun HomeScreen(
             ) {
                 KFilterChip(
                     selected = categoryFilter == null,
-                    label = "전체",
+                    label = stringResource(R.string.filter_all),
                     onClick = { viewModel.setCategoryFilter(null) },
                 )
                 categories.forEach { category ->
@@ -693,10 +700,17 @@ fun HomeScreen(
                 )
                 return@Scaffold
             }
+            if (items.isEmpty()) {
+                HomeEmptyGuide()
+                return@Scaffold
+            }
             if (filteredItems.isEmpty()) {
                 Text(
-                    "등록된 작업이 없습니다. 오른쪽 위 \"+\" 버튼으로 주기성작업/일회성작업을 추가하세요.",
-                    modifier = Modifier.padding(16.dp),
+                    stringResource(R.string.category_empty_tasks),
+                    modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+                    fontSize = 13.sp,
+                    color = TextSecondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 return@Scaffold
             }
@@ -708,7 +722,7 @@ fun HomeScreen(
                     filteredItems.groupedBySection().forEach { (band, rowsInBand) ->
                         item(key = "section-${band.name}") {
                             Text(
-                                band.sectionTitle,
+                                stringResource(band.titleRes),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TealPrimary,
@@ -743,5 +757,35 @@ fun HomeScreen(
                 )
             }
         }
+    }
+}
+
+/** 처음 설치해서 작업이 하나도 없을 때 — "대상 → 작업" 순서를 알려준다(+를 누르면 대상이 없을 때 "새 대상 만들기"가 나온다). */
+@Composable
+private fun HomeEmptyGuide() {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(stringResource(R.string.empty_home_title), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+        Text(
+            stringResource(R.string.empty_home_step1),
+            fontSize = 14.sp,
+            color = TextSecondary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.empty_home_step2),
+            fontSize = 14.sp,
+            color = TextSecondary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.empty_home_footer),
+            fontSize = 13.sp,
+            color = TextSecondary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
     }
 }

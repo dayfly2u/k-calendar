@@ -34,6 +34,8 @@ import com.khomenote.ui.theme.ChipBorderUnselected
 import com.khomenote.ui.theme.SurfaceWhite
 import com.khomenote.ui.theme.TealPrimary
 import com.khomenote.ui.theme.TextPrimary
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
 
 /** 시안의 입력 바텀시트 틀 — 위 모서리 둥근 흰 시트 안에 스크롤 가능한 본문(키보드가 뜨면 같이 올라온다). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,7 +107,7 @@ fun SheetButtons(
                 .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("취소", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3A3F46))
+            Text(stringResource(R.string.cancel), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3A3F46))
         }
         Row(
             modifier = Modifier

@@ -5,8 +5,18 @@ import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import android.content.Context
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
+/** 화면 문구가 strings.xml에서 오므로 Robolectric으로 리소스를 읽는다. 기존 기대값은 한국어 그대로(qualifiers = "ko"). */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ko")
 class ItemStatsTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+
 
     @Test
     fun `간격 주기는 기록한 날부터 주기만큼 뒤가 다음 예정일이다`() {
@@ -47,31 +57,31 @@ class ItemStatsTest {
 
     @Test
     fun `평균 간격이 45일 미만이면 일 단위로 표시한다`() {
-        assertEquals(StatValue("30", "일"), formatAverageInterval(30.0))
+        assertEquals(StatValue("30", "일"), formatAverageInterval(context, 30.0))
     }
 
     @Test
     fun `평균 간격이 45일 이상이면 개월 단위로 표시한다`() {
-        assertEquals(StatValue("5.9", "개월"), formatAverageInterval(177.0))
+        assertEquals(StatValue("5.9", "개월"), formatAverageInterval(context, 177.0))
     }
 
     @Test
     fun `평균 간격이 없으면 대시로 표시한다`() {
-        assertEquals(StatValue("-", ""), formatAverageInterval(null))
+        assertEquals(StatValue("-", ""), formatAverageInterval(context, null))
     }
 
     @Test
     fun `1만원 이상 누적 비용은 만원 단위로 표시한다`() {
-        assertEquals(StatValue("33.8", "만원"), formatTotalCost(338_000))
+        assertEquals(StatValue("33.8", "만원"), formatTotalCost(context, 338_000))
     }
 
     @Test
     fun `1만원 미만 누적 비용은 원 단위로 표시한다`() {
-        assertEquals(StatValue("9,000", "원"), formatTotalCost(9_000))
+        assertEquals(StatValue("9,000", "원"), formatTotalCost(context, 9_000))
     }
 
     @Test
     fun `가격이 적힌 기록이 없으면 대시로 표시한다`() {
-        assertEquals(StatValue("-", ""), formatTotalCost(null))
+        assertEquals(StatValue("-", ""), formatTotalCost(context, null))
     }
 }

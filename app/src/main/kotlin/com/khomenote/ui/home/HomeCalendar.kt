@@ -1,9 +1,10 @@
 package com.khomenote.ui.home
 
+import android.content.Context
+import com.khomenote.R
+import com.khomenote.ui.common.formatDate
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** 홈 화면 보기 방식 — 목록(D-day 구간별) 또는 월간 달력. */
 enum class HomeViewMode { LIST, CALENDAR }
@@ -36,16 +37,15 @@ internal data class CalendarPosition(val month: YearMonth, val selected: LocalDa
     }
 }
 
-private val MONTH_TITLE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy년 M월", Locale.KOREAN)
-private val DAY_TITLE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREAN)
+/** "2026년 10월" / "October 2026" */
+internal fun monthTitle(context: Context, month: YearMonth): String = context.formatDate(month, R.string.date_month_title)
 
-internal fun monthTitle(month: YearMonth): String = month.format(MONTH_TITLE_FORMAT)
-
-internal fun dayTitle(date: LocalDate): String = date.format(DAY_TITLE_FORMAT)
+/** "10월 22일 (목)" / "Oct 22 (Thu)" */
+internal fun dayTitle(context: Context, date: LocalDate): String = context.formatDate(date, R.string.date_day_title)
 
 /** 선택한 날짜 제목 옆의 "D-4" / "오늘" / "D+3". */
-internal fun relativeDayText(daysUntil: Long): String = when {
-    daysUntil == 0L -> "오늘"
+internal fun relativeDayText(context: Context, daysUntil: Long): String = when {
+    daysUntil == 0L -> context.getString(R.string.today)
     daysUntil > 0 -> "D-$daysUntil"
     else -> "D+${-daysUntil}"
 }

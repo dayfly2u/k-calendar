@@ -5,10 +5,16 @@ import com.khomenote.data.local.entity.RepairRecordEntity
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import android.content.Context
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 // HomeRowUiModel은 sealed interface라 테스트 소스셋에서 가짜 구현체를 만들 수 없다(다른 모듈 취급).
 // 그래서 개수 계산 로직은 DueBand 목록을 받는 internal 함수(toSummaryCounts)로 검증한다.
 class HomeSummaryCountsTest {
+
 
     @Test
     fun `toSummaryCounts counts each band separately`() {
@@ -115,18 +121,22 @@ class HomeGroupedByBandTest {
     }
 }
 
+/** 화면 문구가 strings.xml에서 오므로 Robolectric으로 리소스를 읽는다. 기존 기대값은 한국어 그대로(qualifiers = "ko"). */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ko")
 class HomeSubtitleTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
 
     @Test
     fun `formatRecurringSubtitle for monthly fixed day matches AssetDetailScreen wording`() {
         val item = ConsumableItemEntity(assetId = 1, name = "카드값", cycleDays = 30, monthlyDueDay = 25)
-        assertEquals("매달 25일", formatRecurringSubtitle(item, latestRecordDate = null))
+        assertEquals("매달 25일", formatRecurringSubtitle(context, item, latestRecordDate = null))
     }
 
     @Test
     fun `formatRecurringSubtitle shows N-month interval for monthly fixed day`() {
         val item = ConsumableItemEntity(assetId = 1, name = "정화조", cycleDays = 30, monthlyDueDay = 15, monthlyIntervalMonths = 2)
-        assertEquals("2달마다 15일", formatRecurringSubtitle(item, latestRecordDate = null))
+        assertEquals("2달마다 15일", formatRecurringSubtitle(context, item, latestRecordDate = null))
     }
 
     @Test
@@ -135,37 +145,37 @@ class HomeSubtitleTest {
             assetId = 1, name = "생일", cycleDays = 30,
             yearlyDueMonth = 11, yearlyDueDay = 14, isYearlyLunar = true,
         )
-        assertEquals("매년 11월 14일(음력)", formatRecurringSubtitle(item, latestRecordDate = null))
+        assertEquals("매년 11월 14일(음력)", formatRecurringSubtitle(context, item, latestRecordDate = null))
     }
 
     @Test
     fun `formatRecurringSubtitle for interval mode shows the cycle in Korean units`() {
         val item = ConsumableItemEntity(assetId = 1, name = "엔진오일", cycleDays = 180)
-        assertEquals("6개월마다", formatRecurringSubtitle(item, latestRecordDate = null))
+        assertEquals("6개월마다", formatRecurringSubtitle(context, item, latestRecordDate = null))
     }
 
     @Test
     fun `formatRecurringSubtitle for interval mode appends the last done date when it exists`() {
         val item = ConsumableItemEntity(assetId = 1, name = "엔진오일", cycleDays = 180)
-        val result = formatRecurringSubtitle(item, latestRecordDate = LocalDate.of(2026, 4, 30))
+        val result = formatRecurringSubtitle(context, item, latestRecordDate = LocalDate.of(2026, 4, 30))
         assertEquals("6개월마다 · 지난번 4월 30일", result)
     }
 
     @Test
     fun `formatRecurringSubtitle for an interval that does not divide evenly falls back to days`() {
         val item = ConsumableItemEntity(assetId = 1, name = "소모품", cycleDays = 40)
-        assertEquals("40일마다", formatRecurringSubtitle(item, latestRecordDate = null))
+        assertEquals("40일마다", formatRecurringSubtitle(context, item, latestRecordDate = null))
     }
 
     @Test
     fun `formatOneTimeSubtitle shows the date and a memo preview`() {
         val record = RepairRecordEntity(assetId = 1, name = "보일러 점검", date = LocalDate.of(2026, 10, 20), memo = "전 담당자에게 확인")
-        assertEquals("10월 20일 · 전 담당자에게 확인", formatOneTimeSubtitle(record))
+        assertEquals("10월 20일 · 전 담당자에게 확인", formatOneTimeSubtitle(context, record))
     }
 
     @Test
     fun `formatOneTimeSubtitle shows only the date when there is no memo`() {
         val record = RepairRecordEntity(assetId = 1, name = "보일러 점검", date = LocalDate.of(2026, 10, 20))
-        assertEquals("10월 20일", formatOneTimeSubtitle(record))
+        assertEquals("10월 20일", formatOneTimeSubtitle(context, record))
     }
 }

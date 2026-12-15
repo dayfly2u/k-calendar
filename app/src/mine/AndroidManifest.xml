@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 아침 요약 메일(Gmail API) 발송 — mine 빌드 전용. store 빌드에는 인터넷 권한이 없다. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

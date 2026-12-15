@@ -29,6 +29,10 @@ object AppIcons {
     val Download: ImageVector by lazy { strokeIcon("Download", "M12 3v12M7 10l5 5 5-5M4 17v3h16v-3") }
 
     /** 위로 올리는 트레이 — 백업에서 복원 */
+    val Globe: ImageVector by lazy {
+        strokeIcon("Globe", "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9")
+    }
+
     val Upload: ImageVector by lazy { strokeIcon("Upload", "M12 15V3M7 8l5-5 5 5M4 17v3h16v-3") }
 
     /** 줄 그어진 종 — 알림이 꺼짐 */

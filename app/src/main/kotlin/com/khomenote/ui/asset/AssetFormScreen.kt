@@ -63,6 +63,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
 
 class AssetFormViewModel(
     private val assetRepository: AssetRepository,
@@ -183,7 +185,7 @@ fun AssetFormScreen(
     Scaffold(
         topBar = {
             FormTopBar(
-                title = if (isNew) "대상 추가" else "대상 수정",
+                title = stringResource(if (isNew) R.string.asset_form_title_new else R.string.asset_form_title_edit),
                 canSave = viewModel.canSave(),
                 onClose = onBack,
                 onSave = { viewModel.save(onSaved) },
@@ -200,7 +202,7 @@ fun AssetFormScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             FormCard {
-                FormLabel("카테고리")
+                FormLabel(stringResource(R.string.field_category))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     categories.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -220,19 +222,19 @@ fun AssetFormScreen(
 
             FormCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FormLabel("이름")
+                    FormLabel(stringResource(R.string.field_name))
                     KTextField(
                         value = viewModel.name,
                         onValueChange = viewModel::onNameChange,
-                        placeholder = "예: 다이슨 V15, 신한카드, 우리 가족",
+                        placeholder = stringResource(R.string.asset_name_placeholder),
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FormLabel("메모")
+                    FormLabel(stringResource(R.string.field_memo))
                     KTextField(
                         value = viewModel.memo,
                         onValueChange = viewModel::onMemoChange,
-                        placeholder = "예: 12가 3456 · 2023년 3월 출고",
+                        placeholder = stringResource(R.string.asset_memo_placeholder),
                         singleLine = false,
                     )
                 }
@@ -250,7 +252,7 @@ fun AssetFormScreen(
                 ) {
                     Icon(AppIcons.ChevronRight, contentDescription = null, tint = TealPrimaryDark, modifier = Modifier.size(20.dp))
                     Text(
-                        "저장하면 이 대상의 상세 화면으로 가서 주기성작업을 바로 추가할 수 있어요",
+                        stringResource(R.string.asset_form_new_hint),
                         fontSize = 13.sp,
                         color = TealPrimaryDark,
                     )
@@ -285,7 +287,7 @@ private fun RowScope.CategoryChoiceButton(category: CategoryEntity, selected: Bo
             maxLines = 1,
         )
         if (selected) {
-            Icon(Icons.Default.Check, contentDescription = "선택됨", tint = TealPrimaryDark, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.Check, contentDescription = stringResource(R.string.cd_selected), tint = TealPrimaryDark, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -305,7 +307,7 @@ private fun NewCategoryButton(onClick: () -> Unit) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Add, contentDescription = null, tint = TealPrimary, modifier = Modifier.size(16.dp))
-            Text("새 카테고리", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
+            Text(stringResource(R.string.new_category), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
         }
     }
 }

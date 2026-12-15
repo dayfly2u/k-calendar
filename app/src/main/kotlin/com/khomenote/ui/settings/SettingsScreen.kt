@@ -81,6 +81,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
+import com.khomenote.ui.common.formatDate
 
 /** 설정 화면 카테고리 한 줄 — 카테고리와 그걸 쓰는 대상 개수. */
 data class CategoryRow(val category: CategoryEntity, val assetCount: Int)
@@ -134,6 +137,19 @@ private const val VISIBLE_CATEGORY_ROWS = 6
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel) {
     val context = LocalContext.current
+    // 앱 언어 — 바꾸면 시스템이 화면을 새 언어로 다시 만든다(이 값도 그때 다시 읽힌다).
+    val appLanguage = remember { currentAppLanguage(context) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    if (showLanguageDialog) {
+        LanguageDialog(
+            current = appLanguage,
+            onSelect = { language ->
+                showLanguageDialog = false
+                if (language != appLanguage) applyAppLanguage(context, language)
+            },
+            onDismiss = { showLanguageDialog = false },
+        )
+    }
     val scope = rememberCoroutineScope()
     val rows by viewModel.rows.collectAsStateWithLifecycle()
 
@@ -170,9 +186,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 runCatching { withContext(Dispatchers.IO) { BackupManager.backup(context, uri) } }
                     .onSuccess {
                         lastBackup = BackupManager.lastBackupDate(context)
-                        Toast.makeText(context, "백업이 완료되었습니다", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.backup_done), Toast.LENGTH_SHORT).show()
                     }
-                    .onFailure { Toast.makeText(context, "백업 실패: ${it.message}", Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(context, context.getString(R.string.backup_failed, it.message.orEmpty()), Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -183,8 +199,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     pendingRestoreUri?.let { uri ->
         AlertDialog(
             onDismissRequest = { pendingRestoreUri = null },
-            title = { Text("백업 파일로 복원할까요?") },
-            text = { Text("현재 저장된 모든 데이터가 백업 시점 상태로 교체됩니다. 되돌릴 수 없고, 사진 파일은 복원되지 않습니다. 복원 후 앱이 다시 시작됩니다.") },
+            title = { Text(stringResource(R.string.restore_confirm_title)) },
+            text = { Text(stringResource(R.string.restore_confirm_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingRestoreUri = null
@@ -198,11 +214,11 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                                 if (intent != null) context.startActivity(intent)
                                 Process.killProcess(Process.myPid())
                             }
-                            .onFailure { Toast.makeText(context, "복원 실패: ${it.message}", Toast.LENGTH_LONG).show() }
+                            .onFailure { Toast.makeText(context, context.getString(R.string.restore_failed, it.message.orEmpty()), Toast.LENGTH_LONG).show() }
                     }
-                }) { Text("복원") }
+                }) { Text(stringResource(R.string.restore)) }
             },
-            dismissButton = { TextButton(onClick = { pendingRestoreUri = null }) { Text("취소") } },
+            dismissButton = { TextButton(onClick = { pendingRestoreUri = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -241,24 +257,24 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     pendingDeleteCategory?.let { target ->
         AlertDialog(
             onDismissRequest = { pendingDeleteCategory = null },
-            title = { Text("카테고리를 삭제할까요?") },
-            text = { Text("\"${target.name}\" 카테고리가 삭제되며 되돌릴 수 없습니다.") },
+            title = { Text(stringResource(R.string.delete_category_title)) },
+            text = { Text(stringResource(R.string.delete_category_text, target.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.delete(target)
                     pendingDeleteCategory = null
-                }) { Text("삭제") }
+                }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { pendingDeleteCategory = null }) { Text("취소") } },
+            dismissButton = { TextButton(onClick = { pendingDeleteCategory = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
     blockedDeleteCategory?.let { target ->
         AlertDialog(
             onDismissRequest = { blockedDeleteCategory = null },
-            title = { Text("삭제할 수 없습니다") },
-            text = { Text("\"${target.name}\" 카테고리를 사용 중인 대상이 있습니다. 먼저 해당 대상들의 카테고리를 바꾼 뒤 다시 시도해주세요.") },
-            confirmButton = { TextButton(onClick = { blockedDeleteCategory = null }) { Text("확인") } },
+            title = { Text(stringResource(R.string.cannot_delete_title)) },
+            text = { Text(stringResource(R.string.category_in_use_text, target.name)) },
+            confirmButton = { TextButton(onClick = { blockedDeleteCategory = null }) { Text(stringResource(R.string.ok)) } },
         )
     }
 
@@ -267,7 +283,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     Scaffold(
         topBar = {
             Text(
-                "설정",
+                stringResource(R.string.settings_title),
                 modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -283,7 +299,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionLabel("카테고리")
+                SectionLabel(stringResource(R.string.section_categories))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -308,7 +324,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                                     ) {
                                         Text(row.category.emoji, fontSize = 18.sp)
                                         Text(row.category.name, modifier = Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                                        Text("대상 ${row.assetCount}", fontSize = 13.sp, color = TextSecondary)
+                                        Text(stringResource(R.string.category_item_count, row.assetCount), fontSize = 13.sp, color = TextSecondary)
                                         ReorderHandle(Modifier.dragHandle(index, dragState))
                                     }
                                 }
@@ -327,13 +343,37 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                             .topDivider(displayRows.isNotEmpty()),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("+ 카테고리 추가", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
+                        Text(stringResource(R.string.add_category), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
                     }
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionLabel("알림과 데이터")
+                SectionLabel(stringResource(R.string.section_language))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(cardShape)
+                        .background(SurfaceWhite)
+                        .border(1.dp, CardBorder, cardShape),
+                ) {
+                    val needsAndroid13 = stringResource(R.string.language_needs_android13)
+                    SettingsRow(
+                        icon = AppIcons.Globe,
+                        label = stringResource(R.string.app_language),
+                        valueText = stringResource(appLanguage.labelRes),
+                        valueIsNumber = false,
+                        showDivider = false,
+                        onClick = {
+                            if (appLanguageSupported()) showLanguageDialog = true
+                            else Toast.makeText(context, needsAndroid13, Toast.LENGTH_LONG).show()
+                        },
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SectionLabel(stringResource(R.string.section_reminders_data))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -343,8 +383,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 ) {
                     SettingsRow(
                         icon = Icons.Default.Notifications,
-                        label = "매일 알림 확인 시각",
-                        valueText = formatReminderTime(alertTime.first, alertTime.second),
+                        label = stringResource(R.string.daily_reminder_time),
+                        valueText = formatReminderTime(context, alertTime.first, alertTime.second),
                         valueIsNumber = true,
                         showDivider = false,
                         onClick = {
@@ -362,15 +402,16 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     )
                     SettingsRow(
                         icon = AppIcons.Download,
-                        label = "백업 파일 만들기",
-                        valueText = lastBackup?.let { "마지막 ${it.monthValue}월 ${it.dayOfMonth}일" } ?: "아직 없음",
+                        label = stringResource(R.string.create_backup),
+                        valueText = lastBackup?.let { stringResource(R.string.last_backup, context.formatDate(it, R.string.date_month_day)) }
+                            ?: stringResource(R.string.not_yet),
                         valueIsNumber = false,
                         showDivider = true,
                         onClick = { backupLauncher.launch(BackupManager.backupFileName()) },
                     )
                     SettingsRow(
                         icon = AppIcons.Upload,
-                        label = "백업에서 복원",
+                        label = stringResource(R.string.restore_from_backup),
                         valueText = null,
                         valueIsNumber = false,
                         showDivider = true,
@@ -379,13 +420,13 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 }
             }
 
-            MorningMailSection()
+            com.khomenote.FlavorFeatures.ExtraSettingsSection() // mine 빌드에서만 "아침 요약 메일" 카드
 
             val versionName = remember {
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
             }
             Text(
-                "생활달력 v$versionName · 모든 데이터는 이 폰에만 저장돼요",
+                stringResource(R.string.settings_footer, stringResource(R.string.app_name), versionName),
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 fontSize = 12.sp,
                 color = TextSecondary,

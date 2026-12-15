@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.khomenote.R
 
 private val HANDLE_COLOR = Color(0xFF8D9A9B)
 
@@ -19,10 +21,11 @@ private val HANDLE_COLOR = Color(0xFF8D9A9B)
  */
 @Composable
 fun ReorderHandle(dragModifier: Modifier) {
+    val description = stringResource(R.string.cd_drag_reorder)
     Box(
         modifier = dragModifier
             .size(44.dp)
-            .semantics { contentDescription = "끌어서 순서 바꾸기" },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Icon(AppIcons.Reorder, contentDescription = null, tint = HANDLE_COLOR, modifier = Modifier.size(20.dp))

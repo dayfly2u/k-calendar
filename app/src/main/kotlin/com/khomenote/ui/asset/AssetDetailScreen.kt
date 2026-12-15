@@ -99,6 +99,13 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+import android.content.Context
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
+import com.khomenote.R
+import com.khomenote.ui.common.formatWon
+import com.khomenote.ui.common.appLocale
 
 // 주기성작업/일회성작업 목록은 화면 높이를 서로 갉아먹지 않도록 각자 고정 높이 상한을 두고
 // (대략 5줄/3줄이 보이는 정도), 더 있으면 그 영역 안에서만 슬라이드해서 본다.
@@ -183,11 +190,11 @@ class AssetDetailViewModelFactory(
         AssetDetailViewModel(assetRepository, consumableItemRepository, repairRecordRepository, photoStorage, categoryRepository, assetId) as T
 }
 
-private fun repairSubtitle(record: RepairRecordEntity): String {
-    val priceText = record.price?.let { "%,d원".format(it) }
+private fun repairSubtitle(context: Context, record: RepairRecordEntity): String {
+    val priceText = record.price?.let { context.formatWon(it) }
     val dateText = if (record.reminderLeadDays != null) {
-        val weekday = record.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.KOREAN)
-        "${record.date} ($weekday) · 예정"
+        val weekday = record.date.dayOfWeek.getDisplayName(TextStyle.SHORT, context.appLocale())
+        context.getString(R.string.date_with_weekday_scheduled, record.date.toString(), weekday)
     } else {
         record.date.toString()
     }
@@ -248,15 +255,15 @@ fun AssetDetailScreen(
     pendingDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("주기성작업을 삭제할까요?") },
-            text = { Text("\"${item.name}\"과 교체 이력이 모두 삭제되며 되돌릴 수 없습니다.") },
+            title = { Text(stringResource(R.string.delete_recurring_title)) },
+            text = { Text(stringResource(R.string.delete_recurring_text, item.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteItem(item)
                     pendingDelete = null
-                }) { Text("삭제") }
+                }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("취소") } },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -330,15 +337,15 @@ fun AssetDetailScreen(
     pendingDeleteRepair?.let { target ->
         AlertDialog(
             onDismissRequest = { pendingDeleteRepair = null },
-            title = { Text("이 일회성작업을 삭제할까요?") },
-            text = { Text("삭제된 기록은 되돌릴 수 없습니다.") },
+            title = { Text(stringResource(R.string.delete_onetime_title)) },
+            text = { Text(stringResource(R.string.delete_cannot_undo)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteRepairRecord(target)
                     pendingDeleteRepair = null
-                }) { Text("삭제") }
+                }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { pendingDeleteRepair = null }) { Text("취소") } },
+            dismissButton = { TextButton(onClick = { pendingDeleteRepair = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -352,7 +359,7 @@ fun AssetDetailScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", modifier = Modifier.size(22.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.weight(1f))
                 if (asset != null) {
@@ -362,8 +369,8 @@ fun AssetDetailScreen(
                             // 주기성작업이 남아 있으면 지울 수 없다(모아보기 카드의 삭제와 같은 규칙).
                             if (uiState.items.isNotEmpty()) showDeleteAssetBlocked = true else showDeleteAssetConfirm = true
                         },
-                        editLabel = "대상 수정",
-                        deleteLabel = "대상 삭제",
+                        editLabel = stringResource(R.string.edit_item),
+                        deleteLabel = stringResource(R.string.delete_item),
                     )
                 }
             }
@@ -401,10 +408,10 @@ fun AssetDetailScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SectionHeader(title = "주기성작업", onAdd = onAddItem)
+                SectionHeader(title = stringResource(R.string.recurring_tasks), onAdd = onAddItem)
                 if (displayItems.isEmpty()) {
                     Text(
-                        "등록된 주기성작업이 없습니다. \"+ 추가\" 버튼을 눌러 추가하세요.",
+                        stringResource(R.string.recurring_empty),
                         fontSize = 13.sp,
                         color = TextSecondary,
                         modifier = Modifier.padding(horizontal = 4.dp),
@@ -440,10 +447,10 @@ fun AssetDetailScreen(
                 }
 
                 Spacer(Modifier.height(4.dp))
-                SectionHeader(title = "일회성작업", onAdd = { showRepairDialog = true })
+                SectionHeader(title = stringResource(R.string.onetime_tasks), onAdd = { showRepairDialog = true })
                 if (uiState.repairRecords.isEmpty()) {
                     Text(
-                        "교체 주기 없이 한 번만 하는 일은 \"+ 추가\"로 남길 수 있어요. 알림 받기를 켜면 예정일로 대시보드에도 표시돼요.",
+                        stringResource(R.string.onetime_empty),
                         fontSize = 12.sp,
                         color = TextSecondary,
                         modifier = Modifier.padding(horizontal = 4.dp),
@@ -490,7 +497,7 @@ private fun SectionHeader(title: String, onAdd: () -> Unit) {
     ) {
         Text(title, modifier = Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Bold)
         // 홈 헤더의 "+"와 같은 원형 버튼 — 오른쪽 끝이 아래 카드의 오른쪽 끝과 맞는다.
-        CircleAddButton(contentDescription = "$title 추가", onClick = onAdd)
+        CircleAddButton(contentDescription = stringResource(R.string.cd_add_section, title), onClick = onAdd)
     }
 }
 
@@ -550,7 +557,7 @@ private fun RecurringRow(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    formatCycleLabel(item),
+                    formatCycleLabel(LocalContext.current, item),
                     fontSize = 12.sp,
                     color = TextSecondary,
                     maxLines = 1,
@@ -562,7 +569,7 @@ private fun RecurringRow(
             }
         }
         if (paused) {
-            DDayBadge("멈춤", RowDivider, TextSecondary)
+            DDayBadge(stringResource(R.string.paused), RowDivider, TextSecondary)
         } else {
             DDayBadge(dStyle.text, dStyle.background, dStyle.textColor)
         }
@@ -612,11 +619,11 @@ private fun RepairRow(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Default.Notifications, contentDescription = null, tint = TealPrimary, modifier = Modifier.size(11.dp))
-                        Text("${lead}일 전", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
+                        Text(pluralStringResource(R.plurals.lead_days_tag, lead, lead), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TealPrimary)
                     }
                 }
             }
-            Text(repairSubtitle(record), fontSize = 12.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(repairSubtitle(LocalContext.current, record), fontSize = 12.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!record.memo.isNullOrBlank()) {
                 Text(record.memo, fontSize = 12.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

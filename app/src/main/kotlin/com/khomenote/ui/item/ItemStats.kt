@@ -1,6 +1,9 @@
 package com.khomenote.ui.item
 
+import android.content.Context
+import com.khomenote.R
 import com.khomenote.data.local.entity.ConsumableItemEntity
+import com.khomenote.ui.common.appLocale
 import com.khomenote.domain.DueDateCalculator
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -37,15 +40,21 @@ internal fun averageIntervalDays(dates: List<LocalDate>): Double? {
 }
 
 /** 45일 미만은 일 단위, 그 이상은 30일 = 1개월로 환산해 소수 첫째 자리까지. */
-internal fun formatAverageInterval(averageDays: Double?): StatValue = when {
+internal fun formatAverageInterval(context: Context, averageDays: Double?): StatValue = when {
     averageDays == null -> EMPTY_STAT
-    averageDays < 45 -> StatValue(averageDays.roundToInt().toString(), "일")
-    else -> StatValue(String.format(Locale.US, "%.1f", averageDays / 30), "개월")
+    averageDays < 45 -> StatValue(averageDays.roundToInt().toString(), context.getString(R.string.stat_unit_days))
+    else -> StatValue(String.format(Locale.US, "%.1f", averageDays / 30), context.getString(R.string.stat_unit_months))
 }
 
 /** 1만원 이상은 "33.8" + "만원", 그 미만은 "9,000" + "원". 가격이 적힌 기록이 하나도 없으면 "-". */
-internal fun formatTotalCost(total: Long?): StatValue = when {
+internal fun formatTotalCost(context: Context, total: Long?): StatValue = when {
     total == null -> EMPTY_STAT
+    // 영어에는 "만" 단위가 없어서 원화를 천(K)·백만(M) 단위로 줄인다: 338,000 → ₩338K, 12,300,000 → ₩12.3M.
+    context.appLocale().language != "ko" -> when {
+        total >= 1_000_000 -> StatValue("₩" + String.format(Locale.US, "%.1f", total / 1_000_000.0).removeSuffix(".0"), "M")
+        total >= 10_000 -> StatValue("₩" + String.format(Locale.US, "%.0f", total / 1_000.0), "K")
+        else -> StatValue(String.format(Locale.US, "₩%,d", total), "")
+    }
     total >= 10_000 -> StatValue(String.format(Locale.US, "%.1f", total / 10_000.0), "만원")
     else -> StatValue(String.format(Locale.US, "%,d", total), "원")
 }

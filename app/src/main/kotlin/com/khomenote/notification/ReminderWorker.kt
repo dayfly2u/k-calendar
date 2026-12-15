@@ -12,14 +12,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import com.khomenote.R
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 
 private const val TAG = "ReminderWorker"
 
 /** 남은 날 수에 맞는 알림 문구. 예정일이 지난 항목에 "오늘"이라고 알리지 않도록 지난 경우를 따로 둔다. */
-internal fun dueText(daysLeft: Long, today: String, overdue: String, ahead: String): String = when {
-    daysLeft < 0 -> overdue.format(-daysLeft)
-    daysLeft == 0L -> today
-    else -> ahead.format(daysLeft)
+internal fun Context.dueText(daysLeft: Long, @StringRes today: Int, @PluralsRes overdue: Int, @PluralsRes ahead: Int): String = when {
+    daysLeft < 0 -> resources.getQuantityString(overdue, (-daysLeft).toInt(), -daysLeft)
+    daysLeft == 0L -> getString(today)
+    else -> resources.getQuantityString(ahead, daysLeft.toInt(), daysLeft)
 }
 
 class ReminderWorker(
@@ -82,7 +85,7 @@ class ReminderWorker(
         targets.forEach { target ->
             val status = itemsWithStatus.first { it.item.id == target.consumableItemId }
             val daysLeft = ChronoUnit.DAYS.between(today, target.nextDueDate)
-            val contentText = dueText(daysLeft, today = "오늘이 교체일이에요", overdue = "교체일이 %d일 지났어요", ahead = "%d일 후 교체 예정이에요")
+            val contentText = applicationContext.dueText(daysLeft, R.string.notify_recurring_today, R.plurals.notify_recurring_overdue, R.plurals.notify_recurring_ahead)
             val posted = showReminderNotification(
                 context = applicationContext,
                 consumableItemId = target.consumableItemId,
@@ -119,7 +122,7 @@ class ReminderWorker(
         targets.forEach { target ->
             val withAsset = pending.first { it.record.id == target.consumableItemId }
             val daysLeft = ChronoUnit.DAYS.between(today, target.nextDueDate)
-            val contentText = dueText(daysLeft, today = "오늘 예정된 일이에요", overdue = "예정일이 %d일 지났어요", ahead = "%d일 후 예정된 일이에요")
+            val contentText = applicationContext.dueText(daysLeft, R.string.notify_onetime_today, R.plurals.notify_onetime_overdue, R.plurals.notify_onetime_ahead)
             val posted = showOneTimeTaskReminderNotification(
                 context = applicationContext,
                 repairRecordId = withAsset.record.id,

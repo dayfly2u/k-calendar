@@ -69,6 +69,7 @@ import com.khomenote.ui.settings.SettingsScreen
 import com.khomenote.ui.settings.SettingsViewModel
 import com.khomenote.ui.settings.SettingsViewModelFactory
 import com.khomenote.ui.theme.KHomeNoteTheme
+import androidx.compose.ui.res.stringResource
 
 class MainActivity : ComponentActivity() {
 
@@ -174,19 +175,19 @@ private fun AppRoot(container: AppContainer, backStack: SnapshotStateList<Screen
                         selected = current == Screen.Home,
                         onClick = { switchTab(Screen.Home) },
                         icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                        label = { Text("홈") },
+                        label = { Text(stringResource(R.string.tab_home)) },
                     )
                     NavigationBarItem(
                         selected = current == Screen.AssetList,
                         onClick = { switchTab(Screen.AssetList) },
                         icon = { Icon(Icons.Default.List, contentDescription = null) },
-                        label = { Text("모아보기") },
+                        label = { Text(stringResource(R.string.tab_items)) },
                     )
                     NavigationBarItem(
                         selected = current == Screen.Settings,
                         onClick = { switchTab(Screen.Settings) },
                         icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                        label = { Text("설정") },
+                        label = { Text(stringResource(R.string.tab_settings)) },
                     )
                 }
             }
